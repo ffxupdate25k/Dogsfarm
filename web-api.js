@@ -14,7 +14,7 @@ async function http(path, method="GET", body) {
 const post=(p,b)=>http(p,"POST",b===undefined?{}:b);
 export const api={
  support:(message)=>post('/api/support',{message}), supportChat:()=>http('/api/support/chat'), sendSupportChat:(message)=>post('/api/support/chat',{message}),
- getGate:()=>http("/api/gate"), getMe:()=>http("/api/me"), getHistory:()=>http("/api/history"), getReferrals:()=>http("/api/referrals"), getTasks:()=>http("/api/tasks"),
+ welcome:()=>post("/api/welcome"), getGate:()=>http("/api/gate"), getMe:()=>http("/api/me"), getHistory:()=>http("/api/history"), getReferrals:()=>http("/api/referrals"), getTasks:()=>http("/api/tasks"),
  createCampaignTask:(payload)=>post("/api/campaign-points/tasks",payload), campaignOrders:()=>http("/api/campaign-points/orders"), verifyCampaignOrder:(id)=>post(`/api/campaign-points/orders/${encodeURIComponent(id)}/verify`),
  getLeaderboard:()=>http("/api/leaderboard"), getPromoCodes:()=>http("/api/promo-codes"), redeemPromo:(code)=>post("/api/promo-codes/redeem",{code}),
  claimTask:(id)=>post(`/api/tasks/${id}/claim`), startTask:(id)=>post(`/api/tasks/${id}/start`),

@@ -69,7 +69,7 @@ async function registerUser(u, refId) {
   );
   const user = rows[0];
   // A referral is only saved for brand-new users, and never for yourself.
-  if (user.inserted && refId && Number(refId) !== Number(user.id)) {
+  if (!user.app_opened_at && refId && Number(refId) !== Number(user.id)) {
     await createPendingReferral(user, Number(refId));
   }
   return user;
@@ -83,11 +83,12 @@ async function createPendingReferral(user, referrerId) {
       const ref = await c.query('SELECT id FROM users WHERE id = $1', [referrerId]);
       if (!ref.rowCount) return false;
       reward = (await getSettings(c)).referral_reward;
-      await c.query('UPDATE users SET referred_by = $1 WHERE id = $2', [referrerId, user.id]);
-      await c.query(
-        `INSERT INTO referrals (referred_id, referrer_id, reward, status) VALUES ($1, $2, 0, 'pending')`,
+      const added = await c.query(
+        `INSERT INTO referrals (referred_id, referrer_id, reward, status) VALUES ($1, $2, 0, 'pending') ON CONFLICT (referred_id) DO NOTHING`,
         [user.id, referrerId]
       );
+      if (!added.rowCount) return false;
+      await c.query('UPDATE users SET referred_by = $1 WHERE id = $2', [referrerId, user.id]);
       return true;
     });
     if (!ok) return;

@@ -30,3 +30,22 @@ function buildWelcomeHtml(text, rawIds, user = {}) {
 }
 
 module.exports = { buildWelcomeHtml, parseEmojiIds };
+
+async function sendWelcome(from) {
+  const { pool, getSettings } = require('./srv-db');
+  const { PUBLIC_URL } = require('./srv-config');
+  const tgApi = require('./srv-telegram');
+  const claim = await pool.query('UPDATE users SET bot_blocked=FALSE, bot_welcome_sent_at=now() WHERE id=$1 AND bot_welcome_sent_at IS NULL RETURNING id', [from.id]);
+  if (!claim.rowCount) return;
+  const s = await getSettings();
+  const extra = { parse_mode: 'HTML', ...(PUBLIC_URL ? { reply_markup: { inline_keyboard: [[{ text: 'Open Dogs Farm', web_app: { url: PUBLIC_URL } }]] } } : {}) };
+  const text = buildWelcomeHtml(s.welcome_text, s.welcome_emoji_ids, from);
+  try {
+    if (s.welcome_photo_url) await tgApi.sendPhoto(from.id, s.welcome_photo_url, text, extra);
+    else await tgApi.sendMessage(from.id, text, extra);
+  } catch (e) {
+    await pool.query('UPDATE users SET bot_welcome_sent_at=NULL WHERE id=$1', [from.id]);
+    console.error('Welcome message:', e.message);
+  }
+}
+module.exports.sendWelcome = sendWelcome;

@@ -24,7 +24,10 @@ async function boot(){
  // Referral deep links open the Mini App directly. Ask Telegram for PM permission
  // immediately; the bot sends the welcome message after write_access_allowed arrives.
  const launchParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
- if (/^ref_?\d{1,15}$/.test(launchParam)) askWriteAccess();
+ if (/^ref_?\d{1,15}$/.test(launchParam)) {
+  const allowed = await Promise.race([askWriteAccess(), new Promise(r => setTimeout(() => r(false), 30000))]);
+  if (allowed) api.welcome().catch(() => {});
+ }
  const app=document.getElementById("app"); app.hidden=false;
  const bootLoader=document.getElementById("boot-loader"), routeLoader=document.getElementById("route-loader");
  const bootPercent=document.getElementById("boot-percent"), bootFill=document.getElementById("boot-progress-fill");

@@ -951,3 +951,20 @@ input,select,textarea{background:#fff!important;color:var(--soil)!important;bord
 @keyframes chomp{from{transform:rotate(8deg)}to{transform:rotate(34deg) translateY(3px)}}@keyframes hop{to{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.orbit,.stay,.stay .pup,.pup *,.loading::before{animation-play-state:paused!important}}
 .modal{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;color:#fff}.modal img{max-width:100%;max-height:85vh}
+
+/* ===== Sunset farm scene ===== */
+.page{background:linear-gradient(180deg,#eef6cf,#d3e6a4 70%,#bfd98a) fixed!important}
+html,body{background:#d3e6a4!important}
+#boot-loader{background:#1c2f5e url(web-farm.svg) center bottom/cover no-repeat!important}
+.boot-brand{color:#fff6dc!important;font-size:48px!important;letter-spacing:.5px;text-shadow:0 4px 0 #3d2617,0 0 24px rgba(255,211,107,.6)}
+.boot-progress-pill{background:#fff6dc!important;border:3px solid #3d2617;border-radius:999px!important;box-shadow:0 5px 0 #3d2617}
+.boot-progress-meter{border:3px solid #3d2617!important;background:#fff6dc!important;height:16px!important;border-radius:999px!important;overflow:hidden}
+.boot-progress-meter span{display:block;height:100%;background:repeating-linear-gradient(45deg,#f4c34d 0 10px,#f8a65b 10px 20px)!important}
+.barn{background:url(web-farm.svg) center bottom/cover no-repeat!important;min-height:270px;border:0!important;border-radius:0 0 32px 32px!important;box-shadow:0 8px 0 #3d2617;padding-bottom:0!important}
+.barn h1{font-size:48px!important;margin-top:18px!important;text-shadow:0 4px 0 #3d2617,0 2px 16px rgba(0,0,0,.45)}
+.barn-who{display:inline-flex!important;padding:5px 14px 5px 5px;border-radius:999px;background:rgba(20,25,60,.55);color:#fff}
+.top{background:linear-gradient(135deg,#1c2f5e,#5b4b86 55%,#d9688a)!important;border-bottom:5px solid #f4c34d!important}
+.farm-home .body{margin-top:-28px;position:relative}
+.farm-home .sign{margin-top:0!important;background:linear-gradient(180deg,#fffaea,#ffeab0)!important;border-radius:26px!important;padding:18px 16px!important}
+.sign strong{font-size:54px!important;color:#a5352a}
+.plot{border-radius:22px!important}.plot i{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffdc8c)}

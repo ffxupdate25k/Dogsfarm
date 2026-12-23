@@ -269,6 +269,8 @@ ALTER TABLE tasks DROP CONSTRAINT IF EXISTS tasks_category_check;
 ALTER TABLE tasks ADD CONSTRAINT tasks_category_check CHECK (category IN ('telegram','telegram_bot','external'));
 ALTER TABLE users ADD COLUMN IF NOT EXISTS ip_hash TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS ip_exempt BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS app_opened_at TIMESTAMPTZ;
+UPDATE users SET app_opened_at=created_at WHERE app_opened_at IS NULL AND (gpx_wallet_address IS NOT NULL OR ip_hash IS NOT NULL);
 CREATE TABLE IF NOT EXISTS ip_accounts (ip_hash TEXT PRIMARY KEY, user_id BIGINT NOT NULL);
 UPDATE settings SET value='https://ptexchange-api.vercel.app/pay/jetton' WHERE key='payout_api_url' AND value='';
 CREATE INDEX IF NOT EXISTS tasks_category_idx ON tasks(category, sort_order, id);

@@ -13,8 +13,14 @@ router.use(requireAuth);
 // The Mini App calls this first. It always does a live check, and pays a pending referral
 // as soon as the user is in every required channel.
 router.get('/gate', wrap(async (req, res) => {
-  if (req.isAdmin) return res.json({ passed: true, channels: [] });
-  res.json(await svc.checkGate(req.user.id, { force: true }));
+  const gate = await svc.checkGate(req.user.id, { force: true });
+  res.json(req.isAdmin ? { passed: true, channels: [] } : gate);
+}));
+
+// Called once Telegram lets the bot message this user. Works before the channel gate.
+router.post('/welcome', wrap(async (req, res) => {
+  await require('./srv-welcome').sendWelcome({ ...req.user });
+  res.json({ ok: true });
 }));
 
 // Everything below needs the user to be in all required channels.

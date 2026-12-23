@@ -5,7 +5,7 @@ const { WEBHOOK_SECRET, PUBLIC_URL } = require('./srv-config');
 const svc = require('./srv-services');
 const tgApi = require('./srv-telegram');
 const { wrap } = require('./srv-errors');
-const { buildWelcomeHtml } = require('./srv-welcome');
+const { buildWelcomeHtml, sendWelcome } = require('./srv-welcome');
 
 const router = express.Router();
 
@@ -25,27 +25,15 @@ async function handleUpdate(u) {
   // service message only after the user explicitly grants it.
   if (m.write_access_allowed) {
     await svc.registerUser(m.from, null);
-    const claim = await pool.query(
-      'UPDATE users SET bot_blocked=FALSE, bot_welcome_sent_at=now() WHERE id=$1 AND bot_welcome_sent_at IS NULL RETURNING id',
-      [m.from.id]
-    );
-    if (!claim.rowCount) return;
-    const s = await getSettings();
-    const extra = PUBLIC_URL
-      ? { reply_markup: { inline_keyboard: [[{ text: 'Open Dogs Farm', web_app: { url: PUBLIC_URL } }]] } }
-      : {};
-    if (s.welcome_photo_url) {
-      await tgApi.sendPhoto(m.chat.id, s.welcome_photo_url, buildWelcomeHtml(s.welcome_text, s.welcome_emoji_ids, m.from), { ...extra, parse_mode: 'HTML' });
-    } else {
-      await tgApi.sendMessage(m.chat.id, buildWelcomeHtml(s.welcome_text, s.welcome_emoji_ids, m.from), { ...extra, parse_mode: 'HTML' });
-    }
+    await sendWelcome(m.from);
     return;
   }
 
   // /start ref_12345  -> legacy bot-chat referral link
-  const match = /^\/start(?:@\w+)?\s+ref_(\d{1,15})/.exec(m.text || '');
+  const match = /^\/start(?:@\w+)?\s+ref_?(\d{1,15})/.exec(m.text || '');
   await svc.registerUser(m.from, match ? Number(match[1]) : null);
   await pool.query('UPDATE users SET bot_blocked = FALSE WHERE id = $1 AND bot_blocked', [m.from.id]);
+  if (match) await svc.checkGate(m.from.id, { force: true });
 
   const s = await getSettings();
   const extra = PUBLIC_URL
