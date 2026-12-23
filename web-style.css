@@ -937,3 +937,17 @@ button:active:not(:disabled){transform:translateY(4px)!important;box-shadow:0 1p
 input,select,textarea{background:#fff!important;color:var(--soil)!important;border:2px solid var(--line)!important;border-radius:14px!important}
 .bottom{background:var(--grass)!important;border-top:5px solid var(--soil)!important}.bottom button,.bottom button span{color:#fff!important}.bottom button svg{stroke:currentColor}.bottom button.on,.bottom button.on span{color:var(--hay)!important}.nb-bottom-bonus{background:var(--hay)!important;border:3px solid var(--soil)!important;border-radius:50%!important}
 #boot-loader{background:linear-gradient(var(--sky) 62%,var(--grass) 62%)!important}#boot-loader::before{display:none!important}.boot-pup{font-size:96px;text-align:center}.boot-brand{color:var(--barn)!important;font-size:40px;text-align:center}.boot-progress-pill{background:var(--straw)!important;color:var(--soil)!important}.boot-progress-meter span{background:var(--barn)!important}
+
+/* ===== Dog loaders ===== */
+.pup{width:64px;height:48px;overflow:visible}.pup .tail{transform-origin:16px 24px;animation:wag .25s ease-in-out infinite alternate}.pup .leg{transform-origin:top;transform-box:fill-box;animation:step .2s infinite alternate}.pup .leg.b{animation-direction:alternate-reverse}
+.run{position:relative;width:250px;height:250px;margin:0 auto}.run .bowl{position:absolute;left:95px;top:105px}
+.orbit{position:absolute;inset:0;animation:spin 3s linear infinite}.stay{position:absolute;left:93px;top:0;animation:unspin 3s linear infinite}.stay .pup{animation:face 3s steps(1) infinite}
+.o2,.o2 *{animation-delay:-1s}.o3,.o3 *{animation-delay:-2s}
+.bowl{width:60px;height:26px;background:#a5352a;border:3px solid #3d2617;border-radius:6px 6px 22px 22px}.bowl b{display:block;margin-top:-18px;font-size:24px;text-align:center}
+.eat{display:flex;align-items:flex-end;justify-content:center}.eat .pup{width:96px;height:72px}.eat .bowl{margin-left:-6px}.eating .head{transform-origin:40px 28px;animation:chomp .45s ease-in-out infinite alternate}.eating .leg{animation:none}
+.loading::before{content:"🐶🍖";display:block;font-size:34px;animation:hop .5s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-18deg)}to{transform:rotate(22deg)}}@keyframes step{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes unspin{to{transform:rotate(-360deg)}}@keyframes face{0%,75%{transform:scaleX(1)}25%{transform:scaleX(-1)}}
+@keyframes chomp{from{transform:rotate(8deg)}to{transform:rotate(34deg) translateY(3px)}}@keyframes hop{to{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.orbit,.stay,.stay .pup,.pup *,.loading::before{animation-play-state:paused!important}}
+.modal{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;color:#fff}.modal img{max-width:100%;max-height:85vh}

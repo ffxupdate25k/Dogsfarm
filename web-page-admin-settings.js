@@ -7,10 +7,10 @@ export default{async render(el){
   el.innerHTML=`
   <div class="card">
     <b>Dogs Farm Economy</b>
-    <label>Daily check-in reward (DOGS)</label><input id="checkinreward" type="number" min="0" step="1" value="${s.daily_checkin_reward}">
+    <label>Campaign price (DOGS per user)</label><input id="campprice" type="number" min="1" step="1" value="${s.campaign_dogs_per_user}"><label class="check"><input id="ipcheck" type="checkbox" ${s.ip_check_enabled?"checked":""}> Ban extra accounts on the same IP address</label><label>Daily check-in reward (DOGS)</label><input id="checkinreward" type="number" min="0" step="1" value="${s.daily_checkin_reward}">
     
     <label>Referral reward (DOGS)</label><input id="ref" type="number" value="${s.referral_reward}">
-    <label class="check"><input id="withdrawals-enabled" type="checkbox" ${s.withdrawals_enabled!==false?"checked":""}> Enable user withdrawals</label>
+    <label class="check"><input id="withdrawals-enabled" type="checkbox" ${s.withdrawals_enabled!==false?"checked":""}> Withdrawals unlocked (untick to lock)</label>
     <p class="hint">Turn OFF to temporarily stop all new withdrawal requests. Existing pending withdrawals are not cancelled.</p>
     <label>Maximum withdrawals per day</label><input id="wdlimit" type="number" value="${s.withdrawals_per_day}">
     <label>Minimum withdrawal (DOGS)</label><input id="minwd" type="number" step="0.00000001" value="${s.min_withdraw}">
@@ -64,7 +64,7 @@ export default{async render(el){
     <p class="hint">Choose whether withdrawals must be approved manually or sent automatically through the payout API.</p>
     <label>Payout API address</label><input id="url" value="${esc(s.payout_api_url)}">
     <label>Payout API key</label><input id="key" type="password" placeholder="${s.has_api_key?"Saved ("+s.api_key_hint+")":"Paste API key"}">
-    <p class="hint">Request body sent to your payout API: api_key, to_address, amount and comment (Dogs Farm). No token address is required.</p>
+    <p class="hint">Request body sent to your payout API: api_key, to_address, jetton_symbol (DOGS), amount and comment (Dogs Farm).</p>
     <label class="check"><input id="approval" type="checkbox" ${s.withdrawal_approval_required!==false?"checked":""}> Require admin approval before sending withdrawals</label>
     <p class="hint">ON: requests wait for an admin to approve. OFF: the app sends the DOGS payout request immediately and shows users a live receipt. Make sure your payout API is configured for native DOGS before switching this off.</p>
     <label class="check"><input id="pch" type="checkbox" ${s.payout_channel_enabled?"checked":""}> Post approved withdrawals to payout channel</label>
@@ -124,6 +124,8 @@ export default{async render(el){
       catch(_){throw new Error("Referral milestones JSON is invalid.")}
       await api.admin.saveSettings({
         daily_checkin_reward:el.querySelector("#checkinreward").value,
+        campaign_dogs_per_user:el.querySelector("#campprice").value,
+        ip_check_enabled:el.querySelector("#ipcheck").checked,
         referral_reward:el.querySelector("#ref").value,
         referral_reward_message:el.querySelector("#refmsg").value,
         withdrawals_enabled:el.querySelector("#withdrawals-enabled").checked,

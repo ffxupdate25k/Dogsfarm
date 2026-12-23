@@ -35,7 +35,7 @@ export default {
               </div>
               <div class="hint">
                 <span class="badge b-pend">${esc(CATEGORY_LABEL[t.category] || CATEGORY_LABEL.external)}</span>
-                · ${t.verify_type === "auto" ? "🤖 Auto-verify · " + esc(t.chat_id) : "⏱ " + t.timer_seconds + "s countdown"}
+                · ${t.verify_type === "screenshot" ? "📸 Screenshot review" : t.verify_type === "auto" ? "🤖 Auto-verify · " + esc(t.chat_id) : "⏱ " + t.timer_seconds + "s countdown"}
                 · ${limitText}
               </div>
               <div class="acts">
@@ -122,6 +122,7 @@ export default {
 
           <label for="f-type">How is it verified?</label>
           <select id="f-type">
+            <option value="screenshot">Screenshot: user uploads proof, admin approves</option>
             <option value="timer">Timer: user opens a link, then waits out a countdown</option>
             <option value="auto">Auto: bot checks channel/group membership</option>
           </select>

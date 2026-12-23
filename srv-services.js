@@ -333,6 +333,19 @@ async function completeTimerTask(task, userId) {
 }
 
 
+// ---------- Screenshot tasks ----------
+async function reviewSubmission(id, approve, adminId) {
+  const done = await tx(async (c) => {
+    const found = await c.query('SELECT task_id FROM task_submissions WHERE id=$1', [id]);
+    const t = found.rowCount ? await c.query('SELECT * FROM tasks WHERE id=$1 FOR UPDATE', [found.rows[0].task_id]) : null;
+    const s = await c.query(`UPDATE task_submissions SET status=$2, reviewed_at=now(), reviewed_by=$3 WHERE id=$1 AND status='pending' RETURNING user_id`, [id, approve ? 'approved' : 'rejected', adminId]);
+    if (!t?.rowCount || !s.rowCount) throw new HttpError(404, 'This screenshot was already reviewed.');
+    if (approve) await finishTaskReward(c, t.rows[0], s.rows[0].user_id, id);
+    return { userId: s.rows[0].user_id, title: t.rows[0].title };
+  });
+  notifyUser(done.userId, approve ? `✅ Your screenshot for "${done.title}" was approved.` : `❌ Your screenshot for "${done.title}" was declined. You can upload a new one.`);
+}
+
 // ---------- Monetag rewarded ads ----------
 async function adStatus(userId) {
   const s = await getSettings();
@@ -489,6 +502,7 @@ function classifyPayout(status, text) {
     return { kind: 'config', reason, raw };
   }
   if (status >= 400 || failedFlag) return { kind: 'failed', reason: reason || `The payout service refused it (${status}).`, raw };
+  if (!data) return { kind: 'uncertain', reason: 'The payout service sent an unreadable reply.', raw };
   return { kind: 'success', txHash: hash ? String(hash) : null, raw };
 }
 
@@ -502,6 +516,7 @@ async function callPayoutApi(s, w) {
       body: JSON.stringify({
         api_key: s.payout_api_key,
         to_address: w.address,
+        jetton_symbol: 'DOGS',
         amount: Number(w.payout_amount ?? w.amount),
         comment: 'Dogs Farm'
       }),
@@ -801,7 +816,7 @@ async function setUserBanned(userId, banned) {
   const id = Number(userId);
   if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, 'Invalid user ID.');
   if (ADMIN_IDS.includes(id)) throw new HttpError(400, 'The main admin cannot be banned.');
-  const r = await pool.query('UPDATE users SET banned=$1 WHERE id=$2 RETURNING banned', [!!banned, id]);
+  const r = await pool.query('UPDATE users SET banned=$1, ip_exempt=(ip_exempt OR NOT $1) WHERE id=$2 RETURNING banned', [!!banned, id]);
   if (!r.rowCount) throw new HttpError(404, 'User not found.');
   if (banned) notifyUser(id, '🚫 Your Dogs Farm account has been banned. Contact support for assistance.');
   return !!r.rows[0].banned;
@@ -894,6 +909,6 @@ module.exports = {
   money, displayName, notifyUser, notifyAdmins, adStatus, startAd, rewardAd,
   registerUser, completeReferral, checkGate, clearGateCache, completeAutoTask, startTimerTask, completeTimerTask,
   createWithdrawal, processWithdrawal, approveWithdrawal, sendPayoutNow, recoverPayouts, classifyPayout, shortAddr,
-  adjustBalance, setUserLevel, addAdmin, removeAdmin, setUserBanned, runBroadcast, ensureGpxWallet, generateGpxWallet, revokeGpxWallet, claimDailyCheckin, transferGpx, setNotifications, redeemPromo,
+  reviewSubmission, notifyAdmins, adjustBalance, setUserLevel, addAdmin, removeAdmin, setUserBanned, runBroadcast, ensureGpxWallet, generateGpxWallet, revokeGpxWallet, claimDailyCheckin, transferGpx, setNotifications, redeemPromo,
   hasPin, setTransactionPin, verifyTransactionPin, registerBiometric, verifyBiometric, revokeBiometric, getRecipientByGpxWallet, categorizeTask
 };

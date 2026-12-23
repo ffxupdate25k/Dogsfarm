@@ -18,7 +18,7 @@ export const api={
  createCampaignTask:(payload)=>post("/api/campaign-points/tasks",payload), campaignOrders:()=>http("/api/campaign-points/orders"), verifyCampaignOrder:(id)=>post(`/api/campaign-points/orders/${encodeURIComponent(id)}/verify`),
  getLeaderboard:()=>http("/api/leaderboard"), getPromoCodes:()=>http("/api/promo-codes"), redeemPromo:(code)=>post("/api/promo-codes/redeem",{code}),
  claimTask:(id)=>post(`/api/tasks/${id}/claim`), startTask:(id)=>post(`/api/tasks/${id}/start`),
- dailyCheckin:()=>post("/api/daily-checkin"),
+ submitProof:(id,image)=>post(`/api/tasks/${id}/submit`,{image}), dailyCheckin:()=>post("/api/daily-checkin"),
  requestWithdrawal:(payload)=>post("/api/withdrawals",payload), saveWallet:(address)=>post("/api/wallet",{address}), getWithdrawalStatus:(id)=>http(`/api/withdrawals/${id}/status`),
  generateGpxWallet:()=>post("/api/gpx-wallet/generate"), revokeGpxWallet:()=>post("/api/gpx-wallet/revoke"),
  transferRecipient:(address)=>http(`/api/onchain/recipient?address=${encodeURIComponent(address)}`),
@@ -28,6 +28,8 @@ export const api={
  ads:{status:()=>http("/api/ads/status"),start:()=>post("/api/ads/start"),reward:(nonce)=>post("/api/ads/reward",{nonce})},
  setNotifications:(enabled)=>post("/api/notifications",{enabled}),
  admin:{
+  submissions:()=>http("/api/admin/submissions"), approveSubmission:(id)=>post(`/api/admin/submissions/${id}/approve`), rejectSubmission:(id)=>post(`/api/admin/submissions/${id}/reject`),
+  submissionImage:async(id)=>{const r=await fetch(CONFIG.API_BASE+`/api/admin/submissions/${id}/image`,{headers:authHeader()});if(!r.ok)throw new Error("Could not load the screenshot.");return r.blob();},
   overview:()=>http("/api/admin/overview"), getSettings:()=>http("/api/admin/settings"), saveSettings:(s)=>http("/api/admin/settings","PUT",s),
   channels:()=>http("/api/admin/channels"), createChannel:(c)=>post("/api/admin/channels",c), updateChannel:(id,c)=>http(`/api/admin/channels/${id}`,"PUT",c), deleteChannel:(id)=>http(`/api/admin/channels/${id}`,"DELETE"),
   tasks:()=>http("/api/admin/tasks"), createTask:(t)=>post("/api/admin/tasks",t), updateTask:(id,t)=>http(`/api/admin/tasks/${id}`,"PUT",t), reorderTasks:(ids)=>post("/api/admin/tasks/reorder",{ids}), deleteTask:(id)=>http(`/api/admin/tasks/${id}`,"DELETE"),

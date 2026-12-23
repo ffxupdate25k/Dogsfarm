@@ -58,7 +58,8 @@ router.put('/settings',wrap(async(req,res)=>{const b=req.body||{},cur=await getS
   const referral_reward_message=String(b.referral_reward_message ?? cur.referral_reward_message ?? '').trim().slice(0,3500); if(!referral_reward_message) throw new HttpError(400,'Referral reward message cannot be empty.');
   const monetag_sdk_src=String(b.monetag_sdk_src||cur.monetag_sdk_src||'').trim().slice(0,1000);if(referral_reward<0||min_withdraw<0||max_withdraw<0||withdrawal_fee<0)throw new HttpError(400,'Enter valid numbers.');if(max_withdraw>0&&max_withdraw<min_withdraw)throw new HttpError(400,'Maximum withdrawal must be 0 or at least minimum.');let milestones=b.referral_milestones; if(typeof milestones==='string'){try{milestones=JSON.parse(milestones)}catch(_){throw new HttpError(400,'Referral milestones JSON is invalid.')}} if(!Array.isArray(milestones)||milestones.length>30||milestones.some(x=>!x||Number(x.referrals)<=0||Number(x.reward)<0))throw new HttpError(400,'Referral milestones are invalid.');milestones=milestones.map(x=>({referrals:Math.floor(Number(x.referrals)),reward:Number(x.reward)})).sort((a,b)=>a.referrals-b.referrals);const welcome_text=String(b.welcome_text||cur.welcome_text).trim().slice(0,1000);if(!welcome_text)throw new HttpError(400,'Welcome message cannot be empty.');const welcome_photo_url=String(b.welcome_photo_url||'').trim().slice(0,1000);const welcome_emoji_ids=String(b.welcome_emoji_ids||'').trim().slice(0,3000);if(welcome_photo_url&&!/^https:\/\/\S+$/i.test(welcome_photo_url))throw new HttpError(400,'Welcome photo URL must start with https://');const auto_payout=true;const withdrawal_approval_required=b.withdrawal_approval_required!==false&&b.withdrawal_approval_required!=='false';const payout_api_url=String(b.payout_api_url||cur.payout_api_url).trim();if(!/^https:\/\/\S+$/i.test(payout_api_url))throw new HttpError(400,'Payout API address must start with https://');const payout_channel_enabled=b.payout_channel_enabled===true||b.payout_channel_enabled==='true';const payout_channel=String(b.payout_channel||cur.payout_channel||'').trim().slice(0,200);if(payout_channel_enabled&&!payout_channel)throw new HttpError(400,'Add a payout channel first.');const payout_token_address='';const newKey=String(b.payout_api_key||'').trim();if(!withdrawal_approval_required&&!(newKey||cur.payout_api_key))throw new HttpError(400,'Add payout API key before disabling approval.');
   const oxapay_api_key=String(b.oxapay_api_key||'').trim();const campaign_point_usd_per_10=Math.max(0.000001,num(b.campaign_point_usd_per_10,cur.campaign_point_usd_per_10||0.1));const campaign_points_enabled=b.campaign_points_enabled!==false;const campaign_task_channel=String(b.campaign_task_channel??cur.campaign_task_channel??'').trim().slice(0,200);const support_telegram_link=String(b.support_telegram_link||cur.support_telegram_link||'').trim().slice(0,300);if(support_telegram_link&&!/^https:\/\/(t|telegram)\.me\/\S+$/i.test(support_telegram_link))throw new HttpError(400,'Support link must be a https://t.me/... link.');
-  await saveSettings({referral_reward,gpx_per_001_usdt,min_conversion_gpx,bnb_per_1000_nxb,daily_checkin_reward,withdrawals_per_day,dogs_min_withdraw:min_withdraw,dogs_max_withdraw:max_withdraw,dogs_withdrawal_fee:withdrawal_fee,referral_milestones:JSON.stringify(milestones),referral_reward_message,notifications_default:String(b.notifications_default!==false),min_withdraw,max_withdraw,withdrawal_fee,ad_reward_gpx,max_ads_per_day,required_ads_before_withdrawal,required_tasks_before_withdrawal,withdrawal_cooldown_hours,withdrawal_cooldown_enabled:String(withdrawal_cooldown_enabled),automatic_ads_enabled:String(automatic_ads_enabled),withdrawals_enabled:String(withdrawals_enabled),monetag_zone_id,monetag_sdk_src,welcome_text,welcome_photo_url,welcome_emoji_ids,auto_payout:String(auto_payout),withdrawal_approval_required:String(withdrawal_approval_required),payout_api_url,payout_token_address,payout_channel_enabled:String(payout_channel_enabled),payout_channel,support_telegram_link,campaign_point_usd_per_10,campaign_points_enabled:String(campaign_points_enabled),campaign_task_channel,...(oxapay_api_key?{oxapay_api_key}:{}),...(newKey?{payout_api_key:newKey}:{})});res.json(publicSettings(await getSettings()));}));
+  const campaign_dogs_per_user=Math.max(1,Math.floor(num(b.campaign_dogs_per_user,cur.campaign_dogs_per_user)));const ip_check_enabled=String(b.ip_check_enabled??cur.ip_check_enabled);
+  await saveSettings({campaign_dogs_per_user,ip_check_enabled,referral_reward,gpx_per_001_usdt,min_conversion_gpx,bnb_per_1000_nxb,daily_checkin_reward,withdrawals_per_day,dogs_min_withdraw:min_withdraw,dogs_max_withdraw:max_withdraw,dogs_withdrawal_fee:withdrawal_fee,referral_milestones:JSON.stringify(milestones),referral_reward_message,notifications_default:String(b.notifications_default!==false),min_withdraw,max_withdraw,withdrawal_fee,ad_reward_gpx,max_ads_per_day,required_ads_before_withdrawal,required_tasks_before_withdrawal,withdrawal_cooldown_hours,withdrawal_cooldown_enabled:String(withdrawal_cooldown_enabled),automatic_ads_enabled:String(automatic_ads_enabled),withdrawals_enabled:String(withdrawals_enabled),monetag_zone_id,monetag_sdk_src,welcome_text,welcome_photo_url,welcome_emoji_ids,auto_payout:String(auto_payout),withdrawal_approval_required:String(withdrawal_approval_required),payout_api_url,payout_token_address,payout_channel_enabled:String(payout_channel_enabled),payout_channel,support_telegram_link,campaign_point_usd_per_10,campaign_points_enabled:String(campaign_points_enabled),campaign_task_channel,...(oxapay_api_key?{oxapay_api_key}:{}),...(newKey?{payout_api_key:newKey}:{})});res.json(publicSettings(await getSettings()));}));
 
 // Promo codes are managed by admins.
 router.get('/promo-codes',wrap(async(req,res)=>{const {rows}=await pool.query('SELECT * FROM promo_codes ORDER BY created_at DESC');res.json(rows);}));
@@ -71,7 +72,7 @@ async function validateTask(b) {
   const reward = round4(Number(b.reward));
   let url = String(b.url || '').trim().slice(0, 500);
   if (/^@?[A-Za-z0-9_]{5,32}$/.test(url)) url = 'https://t.me/' + url.replace(/^@/, '');
-  const verify_type = b.verify_type === 'auto' ? 'auto' : 'timer';
+  const verify_type = ['auto','screenshot'].includes(b.verify_type) ? b.verify_type : 'timer';
   const active = b.active !== false;
   const max_completions = Math.max(0, Math.floor(Number(b.max_completions ?? 0)));
 
@@ -97,7 +98,7 @@ async function validateTask(b) {
       throw new HttpError(400, "The bot can't access that channel or group. Add it as an admin, then try again.");
     }
     chat_id = String(chat);
-  } else {
+  } else if (verify_type === 'timer') {
     if (!url) throw new HttpError(400, 'Add the link users should open for this task.');
     timer_seconds = Math.round(Number(b.timer_seconds));
     if (!Number.isFinite(timer_seconds) || timer_seconds < 3 || timer_seconds > 86400) {
@@ -396,6 +397,22 @@ router.get('/broadcasts', wrap(async (req, res) => {
     'SELECT id, text, photo_url, buttons, total, sent, failed, status, created_at AS date FROM broadcasts ORDER BY id DESC LIMIT 10'
   );
   res.json(rows);
+}));
+
+router.get('/submissions', wrap(async (req, res) => {
+  const { rows } = await pool.query(`SELECT s.id, s.user_id, s.created_at AS date, t.title AS task_title, t.reward, u.username, concat_ws(' ', u.first_name, u.last_name) AS name
+    FROM task_submissions s JOIN tasks t ON t.id=s.task_id JOIN users u ON u.id=s.user_id
+    WHERE s.status='pending' AND s.image IS NOT NULL ORDER BY s.id LIMIT 50`);
+  res.json(rows);
+}));
+router.get('/submissions/:id/image', wrap(async (req, res) => {
+  const { rows } = await pool.query('SELECT image, mime FROM task_submissions WHERE id=$1', [parseInt(req.params.id, 10) || 0]);
+  if (!rows[0]?.image) return res.status(404).json({ error: 'Screenshot not found.' });
+  res.type(rows[0].mime).send(rows[0].image);
+}));
+router.post('/submissions/:id/:action(approve|reject)', wrap(async (req, res) => {
+  await svc.reviewSubmission(parseInt(req.params.id, 10) || 0, req.params.action === 'approve', req.user.id);
+  res.json({ ok: true });
 }));
 
 module.exports = router;

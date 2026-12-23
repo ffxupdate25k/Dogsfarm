@@ -1,5 +1,6 @@
 const { BOT_TOKEN, ADMIN_IDS } = require('./srv-config');
-const { pool } = require('./srv-db');
+const { pool, getSettings } = require('./srv-db');
+const crypto = require('crypto');
 const { verifyInitData } = require('./srv-initdata');
 const svc = require('./srv-services');
 const { HttpError, wrap } = require('./srv-errors');
@@ -18,6 +19,14 @@ const requireAuth = wrap(async (req, res, next) => {
   req.user = await svc.registerUser(data.user, parseRef(data.start_param));
   const adminRow = await pool.query('SELECT 1 FROM admin_users WHERE user_id = $1 LIMIT 1', [req.user.id]);
   req.isAdmin = ADMIN_IDS.includes(Number(req.user.id)) || adminRow.rowCount > 0;
+  if (!req.isAdmin && !req.user.banned && !req.user.ip_hash && !req.user.ip_exempt && (await getSettings()).ip_check_enabled) {
+    const ip = req.get('cf-connecting-ip') || String(req.get('x-forwarded-for') || '').split(',')[0].trim() || req.socket.remoteAddress;
+    const hash = crypto.createHmac('sha256', BOT_TOKEN).update(String(ip)).digest('hex');
+    await pool.query('INSERT INTO ip_accounts (ip_hash,user_id) VALUES ($1,$2) ON CONFLICT (ip_hash) DO NOTHING', [hash, req.user.id]);
+    const owner = await pool.query('SELECT user_id FROM ip_accounts WHERE ip_hash=$1', [hash]);
+    req.user.banned = String(owner.rows[0].user_id) !== String(req.user.id);
+    await pool.query('UPDATE users SET ip_hash=$1, banned=$2 WHERE id=$3', [hash, req.user.banned, req.user.id]);
+  }
   if (req.user.banned && !req.isAdmin) throw new HttpError(403, 'Your Dogs Farm account has been banned. Contact support.');
   next();
 });

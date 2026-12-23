@@ -28,7 +28,7 @@ router.get('/me', wrap(async (req,res)=>{
   const referrals=Number(ref.rows[0].n); const level=Math.max(0, Number(req.user.level_override ?? Math.floor(referrals/100))); const next=(level+1)*100;
   const wallet=req.user.gpx_wallet_address || await svc.ensureGpxWallet(req.user.id);
   const ads=await svc.adStatus(req.user.id);const checked=await pool.query('SELECT 1 FROM daily_checkins WHERE user_id=$1 AND checkin_date=CURRENT_DATE',[req.user.id]);
-  res.json({id:req.user.id,name:svc.displayName(req.user),first_name:req.user.first_name,username:req.user.username,balance:Number(req.user.balance),usdt_balance:Number(req.user.usdt_balance||0),bnb_balance:Number(req.user.bnb_balance||0),bnb_per_1000_nxb:s.bnb_per_1000_nxb,daily_checkin_reward:s.daily_checkin_reward,checked_in_today:!!checked.rowCount,min_conversion_gpx:s.min_conversion_gpx,referrals,is_admin:req.isAdmin,created_at:req.user.created_at,referral_link:`https://t.me/${state.bot.username}?startapp=ref${req.user.id}`,wallet_address:String(req.user.wallet_address||'').startsWith('0x')?null:req.user.wallet_address||null,gpx_wallet_address:wallet,notifications_enabled:req.user.notifications_enabled!==false,level,level_progress:level>=10?100:(referrals%100),next_level_referrals:next,total_earned:Number(total.rows[0].n),tasks_completed:Number(tasks.rows[0].n),auto_payout:!!(s.payout_api_key&&s.payout_api_url),withdrawal_approval_required:s.withdrawal_approval_required!==false,referral_reward:s.referral_reward,min_withdraw:s.min_withdraw,max_withdraw:s.max_withdraw,withdrawals_per_day:s.withdrawals_per_day,ad_status:ads,automatic_ads_enabled:s.automatic_ads_enabled,withdrawals_enabled:s.withdrawals_enabled,support_telegram_link:s.support_telegram_link||''});
+  res.json({id:req.user.id,name:svc.displayName(req.user),first_name:req.user.first_name,username:req.user.username,balance:Number(req.user.balance),usdt_balance:Number(req.user.usdt_balance||0),bnb_balance:Number(req.user.bnb_balance||0),bnb_per_1000_nxb:s.bnb_per_1000_nxb,daily_checkin_reward:s.daily_checkin_reward,campaign_price:s.campaign_dogs_per_user,checked_in_today:!!checked.rowCount,min_conversion_gpx:s.min_conversion_gpx,referrals,is_admin:req.isAdmin,created_at:req.user.created_at,referral_link:`https://t.me/${state.bot.username}?startapp=ref${req.user.id}`,wallet_address:String(req.user.wallet_address||'').startsWith('0x')?null:req.user.wallet_address||null,gpx_wallet_address:wallet,notifications_enabled:req.user.notifications_enabled!==false,level,level_progress:level>=10?100:(referrals%100),next_level_referrals:next,total_earned:Number(total.rows[0].n),tasks_completed:Number(tasks.rows[0].n),auto_payout:!!(s.payout_api_key&&s.payout_api_url),withdrawal_approval_required:s.withdrawal_approval_required!==false,referral_reward:s.referral_reward,min_withdraw:s.min_withdraw,max_withdraw:s.max_withdraw,withdrawals_per_day:s.withdrawals_per_day,ad_status:ads,automatic_ads_enabled:s.automatic_ads_enabled,withdrawals_enabled:s.withdrawals_enabled,support_telegram_link:s.support_telegram_link||''});
 }));
 
 router.post('/campaign-points/tasks',wrap(async(req,res)=>{
@@ -55,7 +55,7 @@ router.post('/campaign-points/tasks',wrap(async(req,res)=>{
    }
    verify='auto';
  }
- const cost=users*10;const client=await pool.connect();let taskId;
+ const cost=users*(await getSettings()).campaign_dogs_per_user;const client=await pool.connect();let taskId;
  try{await client.query('BEGIN');const debit=await client.query('UPDATE users SET balance=balance-$1 WHERE id=$2 AND balance >= $1 RETURNING balance',[cost,req.user.id]);if(!debit.rowCount)throw new HttpError(400,'Not enough DOGS for this campaign.');const ins=await client.query(`INSERT INTO tasks(title,description,reward,url,verify_type,timer_seconds,chat_id,active,sort_order,max_completions,category,owner_user_id) VALUES($1,'Campaign task',0,$2,$3,10,$4,true,COALESCE((SELECT MAX(sort_order)+1 FROM tasks),1),$5,$6,$7) RETURNING id`,[title,url,verify,chatId,users,type,req.user.id]);taskId=ins.rows[0].id;await client.query('INSERT INTO transactions(user_id,amount,type,title,status) VALUES($1,$2,\'campaign_task\',$3,\'completed\')',[req.user.id,-cost,`Created campaign task #${taskId}`]);await client.query('COMMIT');}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
  // Broadcast the new task to every user who has not blocked the bot.
  // Reuse the platform's tracked broadcast worker so Telegram rate limits and failures are handled.
@@ -129,7 +129,7 @@ router.post('/support',wrap(async(req,res)=>{
   if(/withdraw|cash.?out|payout|fee/.test(low)) answer='Withdrawals are reviewed by an admin before payout. Open Wallet → Withdraw, connect your TON wallet, enter the amount and submit. Your request stays Processing until it is approved or rejected.';
   else if(/transfer|send gpx|onchain|pin|biometric/.test(low)) answer='For DOGS transfers, open Onchain Transfer, enter the recipient DOGS wallet and amount, verify the recipient profile, then confirm with your 4-digit Transaction PIN or enabled biometrics.';
   else if(/referr|invite/.test(low)) answer='Your referral reward is credited after the referred user completes the required referral conditions. A pending referral does not trigger the referrer notification yet.';
-  else if(/campaign/.test(low)) answer='Open Campaign on the home screen. Each user you want costs 10 DOGS from your balance.';
+  else if(/campaign/.test(low)) answer='Open Campaign on the home screen. Each user you want is charged in DOGS (price shown on the Campaign page) from your balance.';
   else if(/convert|rate|usdt/.test(low)) answer='There is only one balance: DOGS. You earn DOGS and withdraw DOGS, with no conversion.';
   else if(/task|reward/.test(low)) answer='Open Tasks to see available tasks and their DOGS rewards. Follow each task instructions and complete its verification step.';
   else if(/wallet|address/.test(low)) answer='Your payout wallet is your saved TON address. Your Nex wallet address is shown in the Wallet or Onchain Transfer section. Never share your PIN or recovery details.';
@@ -188,6 +188,21 @@ router.post('/tasks/:id/start', wrap(async (req, res) => {
   const startedAt = await svc.startTimerTask(task, req.user.id);
   const remaining = Math.max(0, task.timer_seconds - Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
   res.json({ remaining_seconds: remaining });
+}));
+
+router.post('/tasks/:id/submit', wrap(async (req, res) => {
+  const task = await getTask(req.params.id, 'screenshot');
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String((req.body || {}).image || ''));
+  const image = m && Buffer.from(m[1], 'base64');
+  if (!image || image.length > 2000000 || image[0] !== 0xff || image[1] !== 0xd8) throw new HttpError(400, 'Upload a screenshot under 2 MB.');
+  try {
+    await pool.query(`INSERT INTO task_submissions (task_id,user_id,status,image,mime) VALUES ($1,$2,'pending',$3,'image/jpeg')`, [task.id, req.user.id, image]);
+  } catch (e) {
+    if (e.code === '23505') throw new HttpError(409, 'You already sent a screenshot for this task.');
+    throw e;
+  }
+  svc.notifyAdmins(`📸 New screenshot to review for "${task.title}". Open Admin panel > Proofs.`);
+  res.json({ ok: true });
 }));
 
 // Auto-verify: the bot checks that the user is a member of the task's channel/group.

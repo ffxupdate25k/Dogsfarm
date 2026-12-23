@@ -9,6 +9,7 @@ import users     from "./web-page-admin-users.js";
 import broadcast from "./web-page-admin-broadcast.js";
 import promo from "./web-page-admin-promo.js";
 import adminUsers from "./web-page-admin-admins.js";
+import proofs from "./web-page-admin-proofs.js";
 import support from "./web-page-admin-support.js";
 
 const TABS = [
@@ -16,6 +17,7 @@ const TABS = [
   { id: "settings",  label: "Settings",    page: settings },
   { id: "channels",  label: "Channels",    page: channels },
   { id: "tasks",     label: "Tasks",       page: tasks },
+  { id: "proofs",    label: "Proofs",      page: proofs },
   { id: "payouts",   label: "Withdrawals", page: payouts },
   { id: "users",     label: "Users",       page: users },
   { id: "broadcast", label: "Broadcast",   page: broadcast },

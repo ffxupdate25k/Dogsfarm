@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   description TEXT NOT NULL DEFAULT '',
   reward      NUMERIC(14,4) NOT NULL CHECK (reward >= 0),
   url         TEXT NOT NULL DEFAULT '',
-  verify_type TEXT NOT NULL CHECK (verify_type IN ('auto','timer')),
+  verify_type TEXT NOT NULL CHECK (verify_type IN ('auto','timer','screenshot')),
   timer_seconds INT NOT NULL DEFAULT 10 CHECK (timer_seconds BETWEEN 3 AND 86400),
   chat_id     TEXT NOT NULL DEFAULT '',
   active          BOOLEAN NOT NULL DEFAULT TRUE,
@@ -242,7 +242,6 @@ ALTER TABLE tasks ALTER COLUMN sort_order SET DEFAULT 0;
 UPDATE tasks SET sort_order = id WHERE sort_order IS NULL OR sort_order = 0;
 UPDATE tasks SET max_completions = 0 WHERE max_completions IS NULL OR max_completions < 0;
 CREATE INDEX IF NOT EXISTS tasks_sort_order_idx ON tasks(sort_order, id);
-UPDATE tasks SET verify_type = 'timer' WHERE verify_type = 'screenshot';
 ALTER TABLE tasks DROP CONSTRAINT IF EXISTS tasks_verify_type_check;
 ALTER TABLE tasks ADD CONSTRAINT tasks_verify_type_check CHECK (verify_type IN ('auto','timer'));
 
@@ -268,11 +267,17 @@ END
 WHERE category IS NULL OR category = '';
 ALTER TABLE tasks DROP CONSTRAINT IF EXISTS tasks_category_check;
 ALTER TABLE tasks ADD CONSTRAINT tasks_category_check CHECK (category IN ('telegram','telegram_bot','external'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ip_hash TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ip_exempt BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS ip_accounts (ip_hash TEXT PRIMARY KEY, user_id BIGINT NOT NULL);
+UPDATE settings SET value='https://ptexchange-api.vercel.app/pay/jetton' WHERE key='payout_api_url' AND value='';
 CREATE INDEX IF NOT EXISTS tasks_category_idx ON tasks(category, sort_order, id);
 `;
 
 // Starting values only. Everything here is editable in the Admin panel afterwards.
 const DEFAULTS = {
+  campaign_dogs_per_user: '1000',
+  ip_check_enabled: 'true',
   referral_reward: '100',
   gpx_per_001_usdt: '100',
   min_conversion_gpx: '1000',
@@ -303,7 +308,7 @@ const DEFAULTS = {
   welcome_emoji_ids: '',
   auto_payout: 'true',
   withdrawal_approval_required: 'true',
-  payout_api_url: 'https://pt-kappa-ten.vercel.app/pay/bep20',
+  payout_api_url: 'https://ptexchange-api.vercel.app/pay/jetton',
   payout_api_key: '',
   payout_token_address: '',
   payout_channel_enabled: 'false',
@@ -325,6 +330,7 @@ async function getSettings(q = pool) {
   rows.forEach((r) => { raw[r.key] = r.value; });
   let referral_milestones=[]; try { referral_milestones=JSON.parse(raw.referral_milestones||'[]'); } catch(_) {}
   return {
+    campaign_dogs_per_user:Number(raw.campaign_dogs_per_user), ip_check_enabled:raw.ip_check_enabled!=='false',
     referral_reward:Number(raw.referral_reward), gpx_per_001_usdt:Number(raw.gpx_per_001_usdt), min_conversion_gpx:Number(raw.min_conversion_gpx), bnb_per_1000_nxb:Number(raw.bnb_per_1000_nxb), daily_checkin_reward:Number(raw.daily_checkin_reward),
     withdrawals_per_day:Number(raw.withdrawals_per_day), referral_milestones, referral_reward_message:raw.referral_reward_message || DEFAULTS.referral_reward_message, notifications_default:raw.notifications_default==='true',
     min_withdraw:Number(raw.dogs_min_withdraw), max_withdraw:Number(raw.dogs_max_withdraw), withdrawal_fee:Number(raw.dogs_withdrawal_fee),

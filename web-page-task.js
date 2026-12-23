@@ -29,6 +29,11 @@ function taskOpenUrl(value) {
 }
 
 function actionsHTML(t) {
+  if (t.verify_type === "screenshot") {
+    const link = t.url ? `<button class="btn sm ghost" data-act="open" data-id="${t.id}">Open Link</button>` : "";
+    const send = t.status === "pending" ? `<button class="btn sm" disabled>Waiting for review</button>` : `<button class="btn sm" data-act="proof" data-id="${t.id}">📸 Upload screenshot</button>`;
+    return `<div class="task-action-pair">${link}${send}</div>`;
+  }
   if (t.status === "done") return `<span class="badge b-ok">Done</span>`;
   if (t.status === "pending") {
     if (t.verify_type === "timer") return `<span class="badge b-pend" id="cd-${t.id}">Claiming in ${t.remaining_seconds}s…</span>`;
@@ -198,6 +203,25 @@ export default {
       tap();
       try {
         if (btn.dataset.act === "open") { const target=taskOpenUrl(task.url); if(!openAny(target)) notify('Unable to open this task link.'); return; }
+
+        if (btn.dataset.act === "proof") {
+          const input = document.createElement("input");
+          input.type = "file"; input.accept = "image/*";
+          input.onchange = async () => {
+            try {
+              const bmp = await createImageBitmap(input.files[0]);
+              const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+              const canvas = document.createElement("canvas");
+              canvas.width = bmp.width * scale; canvas.height = bmp.height * scale;
+              canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+              await api.submitProof(id, canvas.toDataURL("image/jpeg", 0.8));
+              notify("Screenshot sent. An admin will review it.");
+              await reload(); draw();
+            } catch (err) { fail(err); }
+          };
+          input.click();
+          return;
+        }
 
         if (btn.dataset.act === "verify") {
           btn.disabled = true;
