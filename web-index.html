@@ -34,13 +34,22 @@
   <script async src="https://libtl.com/sdk.js" data-zone="11878092" data-sdk="show_11878092"></script>
 </head>
 <body>
-  <div id="boot-loader" aria-label="Loading Dogs Farm">
-    <div class="boot-scene"><div class="run"><div class="bowl"><b>🍖</b></div><div class="orbit o1"><div class="stay"><svg class="pup " viewBox="0 0 64 48"><g fill="#c9843d" stroke="#3d2617" stroke-width="2.5" stroke-linejoin="round"><path class="tail" d="M14 26Q2 20 5 9Q10 18 18 22Z"/><path class="leg" d="M17 34h6v11h-6z"/><path class="leg b" d="M35 34h6v11h-6z"/><rect x="12" y="21" width="32" height="17" rx="8"/><g class="head"><circle cx="45" cy="19" r="11"/><rect x="49" y="20" width="12" height="9" rx="4"/><path fill="#7a4a22" d="M38 10q-8 3-4 17q8-1 9-13z"/><circle fill="#3d2617" cx="49" cy="16" r="1.5"/></g></g></svg></div></div><div class="orbit o2"><div class="stay"><svg class="pup " viewBox="0 0 64 48"><g fill="#c9843d" stroke="#3d2617" stroke-width="2.5" stroke-linejoin="round"><path class="tail" d="M14 26Q2 20 5 9Q10 18 18 22Z"/><path class="leg" d="M17 34h6v11h-6z"/><path class="leg b" d="M35 34h6v11h-6z"/><rect x="12" y="21" width="32" height="17" rx="8"/><g class="head"><circle cx="45" cy="19" r="11"/><rect x="49" y="20" width="12" height="9" rx="4"/><path fill="#7a4a22" d="M38 10q-8 3-4 17q8-1 9-13z"/><circle fill="#3d2617" cx="49" cy="16" r="1.5"/></g></g></svg></div></div><div class="orbit o3"><div class="stay"><svg class="pup " viewBox="0 0 64 48"><g fill="#c9843d" stroke="#3d2617" stroke-width="2.5" stroke-linejoin="round"><path class="tail" d="M14 26Q2 20 5 9Q10 18 18 22Z"/><path class="leg" d="M17 34h6v11h-6z"/><path class="leg b" d="M35 34h6v11h-6z"/><rect x="12" y="21" width="32" height="17" rx="8"/><g class="head"><circle cx="45" cy="19" r="11"/><rect x="49" y="20" width="12" height="9" rx="4"/><path fill="#7a4a22" d="M38 10q-8 3-4 17q8-1 9-13z"/><circle fill="#3d2617" cx="49" cy="16" r="1.5"/></g></g></svg></div></div></div><div class="boot-brand">Dogs Farm 🦴</div>
-      <div class="boot-progress-pill"><span>Filling the food bowls</span><b id="boot-percent">1%</b></div><div class="boot-progress-meter"><span id="boot-progress-fill"></span></div></div>
-  </div>
   <div id="route-loader" aria-hidden="true"><div class="eat"><svg class="pup eating" viewBox="0 0 64 48"><g fill="#c9843d" stroke="#3d2617" stroke-width="2.5" stroke-linejoin="round"><path class="tail" d="M14 26Q2 20 5 9Q10 18 18 22Z"/><path class="leg" d="M17 34h6v11h-6z"/><path class="leg b" d="M35 34h6v11h-6z"/><rect x="12" y="21" width="32" height="17" rx="8"/><g class="head"><circle cx="45" cy="19" r="11"/><rect x="49" y="20" width="12" height="9" rx="4"/><path fill="#7a4a22" d="M38 10q-8 3-4 17q8-1 9-13z"/><circle fill="#3d2617" cx="49" cy="16" r="1.5"/></g></g></svg><div class="bowl"><b>🍖</b></div></div><b>Munching…</b></div>
   <div id="blocked" hidden><div class="box"><div class="lock">⌁</div><h2>Open in Telegram</h2><p>This app works inside the Dogs Farm Telegram Mini App.</p></div></div>
-  <main id="app" hidden></main>
+  <main id="app"><div class="empty" data-boot>Opening your farm…</div></main>
+  <script>
+  (function(){
+    function fail(msg){
+      var b=document.querySelector("#app [data-boot]");
+      if(b) b.innerHTML=msg+'<br><br><button class="btn" onclick="location.reload()">Reload</button>';
+    }
+    window.addEventListener("error",function(e){
+      var src=(e.target&&e.target.src)||e.filename||"";
+      if(src.indexOf("web-")>-1) fail("Couldn’t start: "+(e.message||"a file failed to load ("+src.split("/").pop()+")"));
+    },true);
+    setTimeout(function(){fail("Still starting. Check your connection or reload.");},15000);
+  })();
+  </script>
   <script type="module" src="web-app.js"></script>
 </body>
 </html>

@@ -18,33 +18,26 @@ import withdrawal from "./web-page-withdrawal.js";
 import history from "./web-page-history.js";
 const admin={render:async(el,ctx)=>(await import("./web-page-admin.js")).default.render(el,ctx)}; import {startInAppInterstitial} from "./web-ads.js";
 const routes={home:dashboard,profile,invite,onchain,wallet,task,leaderboard,promo,withdrawal,history,support,watchads,admin,campaign};
-if(!isTelegram()){document.getElementById("blocked").hidden=false;document.getElementById("boot-loader")?.remove();document.getElementById("route-loader")?.remove();} else boot();
+if(!isTelegram()){document.getElementById("blocked").hidden=false;document.getElementById("route-loader")?.remove();document.getElementById("app").remove();} else boot();
 async function boot(){
  initTelegram();
  // Referral deep links open the Mini App directly. Ask Telegram for PM permission
  // immediately; the bot sends the welcome message after write_access_allowed arrives.
  const launchParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
  if (/^ref_?\d{1,15}$/.test(launchParam)) {
-  const allowed = await Promise.race([askWriteAccess(), new Promise(r => setTimeout(() => r(false), 30000))]);
-  if (allowed) api.welcome().catch(() => {});
+  // Don't wait for the answer: some Telegram clients never reply.
+  askWriteAccess().then(allowed => { if (allowed) api.welcome().catch(() => {}); });
  }
  const app=document.getElementById("app"); app.hidden=false;
- const bootLoader=document.getElementById("boot-loader"), routeLoader=document.getElementById("route-loader");
- const bootPercent=document.getElementById("boot-percent"), bootFill=document.getElementById("boot-progress-fill");
- let bootValue=1;
- const paintBootProgress=()=>{if(bootPercent)bootPercent.textContent=bootValue+"%";if(bootFill)bootFill.style.width=bootValue+"%";};
- paintBootProgress();
- // Start at 1%, steadily progress while the app initializes, and finish at 100% before hiding.
- const bootProgressTimer=setInterval(()=>{if(bootValue<90){bootValue=Math.min(90,bootValue+(bootValue<25?3:bootValue<60?2:1));paintBootProgress();}},95);
- const hideBoot=()=>{if(bootLoader){clearInterval(bootProgressTimer);bootValue=100;paintBootProgress();bootLoader.classList.add("is-complete");setTimeout(()=>{bootLoader.classList.add("hide");setTimeout(()=>bootLoader.remove(),200);},60);}};
+ const routeLoader=document.getElementById("route-loader");
  const showRoute=()=>{if(routeLoader){routeLoader.classList.add("show");}};
  const hideRoute=()=>{if(routeLoader){routeLoader.classList.remove("show");}};
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
  let onGate=false;
- function showError(err){hideBoot();hideRoute();app.innerHTML=`<div class="empty">${esc(err.message)}<div class="gap"></div><button class="btn" id="retry">Try again</button></div>`;app.querySelector("#retry").onclick=enter;}
+ function showError(err){hideRoute();app.innerHTML=`<div class="empty">${esc(err.message)}<div class="gap"></div><button class="btn" id="retry">Try again</button></div>`;app.querySelector("#retry").onclick=enter;}
  async function enter(){
-  backButton.hide(); app.innerHTML=""; const started=performance.now();
+  backButton.hide(); app.innerHTML=`<div class="empty">Opening your farm…</div>`;
   let g;
   try{g=await api.getGate();}
   catch(e){onGate=false;showError(e);return;}
@@ -53,7 +46,7 @@ async function boot(){
    onGate=true;
    try{await gate.render(app,{gate:g,onPass:enter});}
    catch(e){onGate=false;showError(e);return;}
-   hideBoot();hideRoute();
+   hideRoute();
    return;
   }
   onGate=false;
@@ -65,7 +58,7 @@ async function boot(){
     const me = await api.getMe();
     if (!me.is_admin && me.automatic_ads_enabled !== false) setTimeout(() => startInAppInterstitial(), 2500);
    } catch (_) {}
-   hideBoot();hideRoute();
+   hideRoute();
   }
  }
  const stack=[]; let current="home";
