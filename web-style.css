@@ -84,7 +84,7 @@
 /* loading screen: full-bleed artwork */
 #boot-loader{background:#1e1106}
 .gpx-loading-image{position:relative;z-index:1;display:block;width:100%;max-width:560px;height:auto;max-height:100%;object-fit:contain;-webkit-mask-image:linear-gradient(to bottom,transparent,#000000 9%,#000000 91%,transparent),linear-gradient(to right,transparent,#000000 5%,#000000 95%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent,#000000 9%,#000000 91%,transparent),linear-gradient(to right,transparent,#000000 5%,#000000 95%,transparent);mask-composite:intersect}
-#boot-loader::before{content:"";position:absolute;inset:-30px;background:url(web-gpx-loading.jpg) center/cover no-repeat;filter:blur(24px) brightness(.85)}
+
 #boot-fallback{display:flex;flex-direction:column;align-items:center;gap:6px}
 #boot-fallback[hidden]{display:none}
 #boot-fallback b{font-size:64px;font-weight:950;color:#de7464;letter-spacing:2px}#boot-fallback span{letter-spacing:6px;color:#e89c90;font-weight:800}

@@ -33,9 +33,6 @@ export default {
           <b>${esc(u.name)}</b>
           <div class="hint">${u.username ? "@" + esc(u.username) + " · " : ""}ID ${esc(u.id)}</div>
           <div class="row"><span class="l">Balance</span><span class="r" id="bal">${Number(balance).toLocaleString()+" DOGS"}</span></div>
-          <div hidden><span class="l">Campaign Points</span><b id="cpbal">${Number(u.campaign_points||0).toLocaleString()} CP</b></div>
-          <label hidden>Campaign Points adjustment (+ add / − deduct)</label><input hidden id="cp-amt" type="number" step="1" placeholder="e.g. 100">
-          <button class="btn sm" hidden id="cp-save">Update Campaign Points</button>
           <div class="row"><span class="l">Wallet</span><span class="r mono" style="font-size:12px">${u.wallet_address ? esc(u.wallet_address) : "Not saved"}</span></div>
           <label for="u-level">User level</label><input id="u-level" type="number" min="0" max="1000" value="${Number(u.level_override ?? Math.floor(Number(u.referrals)/100))}">
           <div class="acts"><button class="btn sm ghost" id="save-level">Save Level</button>${u.is_admin ? `<button class="btn sm danger" id="remove-admin">Remove Admin</button>` : `<button class="btn sm" id="make-admin">Make Admin</button>`}</div>
@@ -70,7 +67,6 @@ export default {
         btn.disabled = false;
       }
 
-      el.querySelector("#cp-save").onclick=async()=>{const amount=Number(el.querySelector("#cp-amt").value);if(!Number.isSafeInteger(amount)||amount===0)return notify("Enter a whole number of points (positive or negative).");try{const r=await api.admin.adjustCampaignPoints(u.id,amount);u.campaign_points=r.campaign_points;el.querySelector("#cpbal").textContent=Number(r.campaign_points).toLocaleString()+" CP";el.querySelector("#cp-amt").value="";notify("Campaign Points updated.");haptic("success");}catch(err){fail(err)}};
       el.querySelector("#save-level").onclick=async()=>{try{const level=Number(el.querySelector("#u-level").value);await api.admin.setLevel(u.id,level);notify("User level updated.");haptic("success");}catch(err){fail(err)}};
       const adminBtn=el.querySelector("#make-admin");
       if(adminBtn) adminBtn.onclick=async()=>{try{await api.admin.addAdmin(u.id);notify("User is now an admin.");haptic("success");showUser({...u,is_admin:true});}catch(err){fail(err)}};

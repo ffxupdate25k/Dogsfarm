@@ -177,7 +177,6 @@ ALTER TABLE channels ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TR
 ALTER TABLE channels ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
 ALTER TABLE referrals ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'completed';
 ALTER TABLE referrals ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
-ALTER TABLE campaign_orders ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
 
 -- Manually entered USDT BEP20 wallet (one wallet can belong to only one account).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_address TEXT;
@@ -218,7 +217,6 @@ ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS fee NUMERIC(18,6) NOT NULL DEFA
 ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS payout_amount NUMERIC(18,6);
 ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS currency TEXT;
 UPDATE withdrawals SET currency='USDT' WHERE currency IS NULL;
-UPDATE settings SET value=REPLACE(REPLACE(value,'Dogs Farm','Dogs Farm'),'DOGS','DOGS') WHERE key='welcome_text';
 ALTER TABLE withdrawals ALTER COLUMN currency SET DEFAULT 'BNB';
 ALTER TABLE withdrawals ALTER COLUMN amount TYPE NUMERIC(24,10);
 ALTER TABLE withdrawals ALTER COLUMN fee TYPE NUMERIC(24,10);
@@ -257,11 +255,6 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'exter
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS owner_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS campaign_order_id TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS campaign_points BIGINT NOT NULL DEFAULT 0 CHECK (campaign_points >= 0);
-CREATE TABLE IF NOT EXISTS campaign_orders (
- id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id), order_id TEXT UNIQUE NOT NULL, track_id TEXT UNIQUE, points BIGINT NOT NULL CHECK(points > 0), amount_usd NUMERIC(18,6) NOT NULL CHECK(amount_usd > 0), status TEXT NOT NULL DEFAULT 'pending', payment_url TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), paid_at TIMESTAMPTZ
-);
-CREATE INDEX IF NOT EXISTS campaign_orders_user_idx ON campaign_orders(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS campaign_point_transfers (id SERIAL PRIMARY KEY, from_user_id BIGINT NOT NULL REFERENCES users(id), to_user_id BIGINT NOT NULL REFERENCES users(id), points BIGINT NOT NULL CHECK(points > 0), created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS support_messages (id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, sender TEXT NOT NULL CHECK(sender IN ('user','admin')), message TEXT NOT NULL CHECK(length(message) BETWEEN 1 AND 2000), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), read_at TIMESTAMPTZ);
 CREATE INDEX IF NOT EXISTS support_messages_user_idx ON support_messages(user_id,id);
 CREATE INDEX IF NOT EXISTS support_messages_unread_idx ON support_messages(sender,read_at,id);

@@ -1,8 +1,8 @@
 {
-  "name": "gpx-network",
+  "name": "dogs-farm",
   "version": "1.0.0",
   "private": true,
-  "description": "GPX Network - Telegram Mini App with backend and admin panel",
+  "description": "Dogs Farm Telegram Mini App",
   "main": "srv-index.js",
   "scripts": {
     "start": "node srv-index.js"

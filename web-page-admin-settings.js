@@ -7,8 +7,8 @@ export default{async render(el){
   el.innerHTML=`
   <div class="card">
     <b>Dogs Farm Economy</b>
-    <label hidden>Conversion rate (DOGS per 1,000 DOGS)</label><input hidden id="bnbrate" type="number" min="0.0000000001" step="0.0000000001" value="${s.bnb_per_1000_nxb}"><label>Daily check-in reward (DOGS)</label><input id="checkinreward" type="number" min="0" step="1" value="${s.daily_checkin_reward}">
-    <label hidden>Minimum conversion (DOGS)</label><input hidden id="minconv" type="number" value="${s.min_conversion_gpx}">
+    <label>Daily check-in reward (DOGS)</label><input id="checkinreward" type="number" min="0" step="1" value="${s.daily_checkin_reward}">
+    
     <label>Referral reward (DOGS)</label><input id="ref" type="number" value="${s.referral_reward}">
     <label class="check"><input id="withdrawals-enabled" type="checkbox" ${s.withdrawals_enabled!==false?"checked":""}> Enable user withdrawals</label>
     <p class="hint">Turn OFF to temporarily stop all new withdrawal requests. Existing pending withdrawals are not cancelled.</p>
@@ -73,10 +73,9 @@ export default{async render(el){
 
   <div class="card">
     <b>Campaigns</b>
-    <p class="hint">Merchant key is stored server-side and never shown again. Use your OxaPay Merchant API key, not a payout key.</p>
-    <label hidden>OxaPay Merchant API Key</label><input hidden id="oxakey" type="password" placeholder="${s.has_oxapay_key?"Saved ("+s.oxapay_key_hint+")":"Paste OxaPay merchant API key"}">
-    <label hidden>USD per 10 Campaign Points</label><input hidden id="cppprice" type="number" min="0.000001" step="0.000001" value="${s.campaign_point_usd_per_10||0.1}">
-    <label hidden><input id="cpenabled" hidden type="checkbox" ${s.campaign_points_enabled!==false?"checked":""}> Enable Campaign Points top-ups</label>
+    
+    
+    
     <p class="hint">Add the bot as an administrator in the broadcast channel. The channel must allow the bot to post messages.</p>
   </div>
 
@@ -124,9 +123,7 @@ export default{async render(el){
       try{ms=JSON.parse(el.querySelector("#milestones").value)}
       catch(_){throw new Error("Referral milestones JSON is invalid.")}
       await api.admin.saveSettings({
-        bnb_per_1000_nxb:el.querySelector("#bnbrate").value,
         daily_checkin_reward:el.querySelector("#checkinreward").value,
-        min_conversion_gpx:el.querySelector("#minconv").value,
         referral_reward:el.querySelector("#ref").value,
         referral_reward_message:el.querySelector("#refmsg").value,
         withdrawals_enabled:el.querySelector("#withdrawals-enabled").checked,
@@ -152,12 +149,8 @@ export default{async render(el){
         welcome_photo_url:el.querySelector("#photo").value,
         welcome_emoji_ids:el.querySelector("#emojis").value,
         support_telegram_link:el.querySelector("#supportlink").value,
-        oxapay_api_key:el.querySelector("#oxakey").value,
-        campaign_point_usd_per_10:el.querySelector("#cppprice").value,
-        campaign_points_enabled:el.querySelector("#cpenabled").checked
       });
       el.querySelector("#key").value="";
-      el.querySelector("#oxakey").value="";
       notify("Settings saved.");
       haptic("success");
     }catch(e){fail(e)}

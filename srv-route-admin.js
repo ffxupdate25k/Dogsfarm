@@ -183,7 +183,7 @@ router.delete('/tasks/:id', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Campaign Point admin adjustments; amount may be positive (add) or negative (deduct).
+
 router.post('/users/:id/campaign-points',wrap(async(req,res)=>{const amount=Math.trunc(Number((req.body||{}).amount));if(!Number.isSafeInteger(amount)||amount===0)throw new HttpError(400,'Enter a non-zero whole number of points.');const r=await pool.query('UPDATE users SET campaign_points=campaign_points+$1 WHERE id=$2 AND campaign_points+$1>=0 RETURNING campaign_points',[amount,req.params.id]);if(!r.rowCount)throw new HttpError(400,'User not found or deduction exceeds their balance.');res.json({campaign_points:Number(r.rows[0].campaign_points)});}));
 
 // ---------- Withdrawals ----------

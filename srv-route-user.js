@@ -31,11 +31,6 @@ router.get('/me', wrap(async (req,res)=>{
   res.json({id:req.user.id,name:svc.displayName(req.user),first_name:req.user.first_name,username:req.user.username,balance:Number(req.user.balance),usdt_balance:Number(req.user.usdt_balance||0),bnb_balance:Number(req.user.bnb_balance||0),bnb_per_1000_nxb:s.bnb_per_1000_nxb,daily_checkin_reward:s.daily_checkin_reward,checked_in_today:!!checked.rowCount,min_conversion_gpx:s.min_conversion_gpx,referrals,is_admin:req.isAdmin,created_at:req.user.created_at,referral_link:`https://t.me/${state.bot.username}?startapp=ref${req.user.id}`,wallet_address:String(req.user.wallet_address||'').startsWith('0x')?null:req.user.wallet_address||null,gpx_wallet_address:wallet,notifications_enabled:req.user.notifications_enabled!==false,level,level_progress:level>=10?100:(referrals%100),next_level_referrals:next,total_earned:Number(total.rows[0].n),tasks_completed:Number(tasks.rows[0].n),auto_payout:!!(s.payout_api_key&&s.payout_api_url),withdrawal_approval_required:s.withdrawal_approval_required!==false,referral_reward:s.referral_reward,min_withdraw:s.min_withdraw,max_withdraw:s.max_withdraw,withdrawals_per_day:s.withdrawals_per_day,ad_status:ads,automatic_ads_enabled:s.automatic_ads_enabled,withdrawals_enabled:s.withdrawals_enabled,support_telegram_link:s.support_telegram_link||''});
 }));
 
-// Campaign Points wallet and OxaPay top-ups.
-router.get('/campaign-points', wrap(async (req,res)=>{
- const {rows}=await pool.query('SELECT balance AS campaign_points FROM users WHERE id=$1',[req.user.id]);
- const s=await getSettings();res.json({balance:Number(rows[0]?.campaign_points||0), points_per_user:10, usd_per_10:s.campaign_point_usd_per_10||0.1});
-}));
 router.post('/campaign-points/tasks',wrap(async(req,res)=>{
  const b=req.body||{},title=String(b.title||'').trim().slice(0,100),rawUrl=String(b.url||'').trim().slice(0,500),url=/^@?[A-Za-z0-9_]{5,32}$/.test(rawUrl)?'https://t.me/'+rawUrl.replace(/^@/,''):rawUrl,type=String(b.task_type||'');const users=Math.floor(Number(b.users));
  if(!title||!url||!['external','telegram','telegram_bot'].includes(type)||!Number.isSafeInteger(users)||users<1||users>100000)throw new HttpError(400,'Complete all task details correctly.');
@@ -134,7 +129,7 @@ router.post('/support',wrap(async(req,res)=>{
   if(/withdraw|cash.?out|payout|fee/.test(low)) answer='Withdrawals are reviewed by an admin before payout. Open Wallet → Withdraw, connect your TON wallet, enter the amount and submit. Your request stays Processing until it is approved or rejected.';
   else if(/transfer|send gpx|onchain|pin|biometric/.test(low)) answer='For DOGS transfers, open Onchain Transfer, enter the recipient DOGS wallet and amount, verify the recipient profile, then confirm with your 4-digit Transaction PIN or enabled biometrics.';
   else if(/referr|invite/.test(low)) answer='Your referral reward is credited after the referred user completes the required referral conditions. A pending referral does not trigger the referrer notification yet.';
-  else if(/campaign|campaign points|oxapay|top.?up/.test(low)) answer='Open Create Campaign. Top Up CP lets you buy Campaign Points with USDT through OxaPay; pending invoices remain available in Recent Top-ups so you can reopen the original payment link. Transfer CP sends points to another user. Create Task Order publishes a task and deducts 10 CP per requested user after confirmation.';
+  else if(/campaign/.test(low)) answer='Open Campaign on the home screen. Each user you want costs 10 DOGS from your balance.';
   else if(/convert|rate|usdt/.test(low)) answer='There is only one balance: DOGS. You earn DOGS and withdraw DOGS, with no conversion.';
   else if(/task|reward/.test(low)) answer='Open Tasks to see available tasks and their DOGS rewards. Follow each task instructions and complete its verification step.';
   else if(/wallet|address/.test(low)) answer='Your payout wallet is your saved TON address. Your Nex wallet address is shown in the Wallet or Onchain Transfer section. Never share your PIN or recovery details.';
