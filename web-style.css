@@ -968,3 +968,11 @@ html,body{background:#d3e6a4!important}
 .farm-home .sign{margin-top:0!important;background:linear-gradient(180deg,#fffaea,#ffeab0)!important;border-radius:26px!important;padding:18px 16px!important}
 .sign strong{font-size:54px!important;color:#a5352a}
 .plot{border-radius:22px!important}.plot i{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffdc8c)}
+/* Theme must outrank the older .page rules */
+#app .page{background:linear-gradient(180deg,#eef6cf,#d3e6a4 70%,#bfd98a) fixed!important;color:#3d2617!important}
+#app .page .btn,#app .page .tbtn,#app .page .bbtn,#app .page .wallet-actions button,#app .page .page-back,#app .page .tabs .tab{background:#f4c34d!important;color:#3d2617!important;border:3px solid #3d2617!important;box-shadow:0 5px 0 #3d2617!important}
+#app .page .btn.ghost,#app .page .tabs .tab{background:#fff6dc!important}#app .page .btn.danger{background:#f3a79b!important}
+#app .page .btn.feed,#app .page .tabs .tab.on{background:#3f7a35!important;color:#fff!important}
+#app .page .bottom{background:#3f7a35!important;border-top:5px solid #3d2617!important}
+#app .page .bottom button{background:transparent!important;color:#fff!important;box-shadow:none!important}#app .page .bottom button.on{color:#f4c34d!important}
+#app .page .bottom button span{color:inherit!important}#app .page .bottom .nb-bottom-bonus{background:#f4c34d!important}

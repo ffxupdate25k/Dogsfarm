@@ -2,6 +2,15 @@ import { CONFIG } from "./web-config.js";
 import { tg } from "./web-telegram.js";
 const authHeader = () => ({ Authorization: "tma " + tg.initData });
 async function http(path, method="GET", body) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await request(path, method, body); }
+    catch (e) {
+      if (method !== "GET" || attempt >= 2 || (e.status && e.status < 500)) throw e;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+}
+async function request(path, method, body) {
   let res;
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 25000);
   try { res = await fetch(CONFIG.API_BASE + path, { method, cache: "no-store", signal: ctl.signal, headers:{"Content-Type":"application/json", ...authHeader()}, body: body!==undefined?JSON.stringify(body):undefined }); }

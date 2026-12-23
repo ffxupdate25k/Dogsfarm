@@ -85,7 +85,7 @@ export function openTelegramLink(url) {
 // Opens t.me links inside Telegram, everything else in the browser.
 export function openAny(url) {
   const value = String(url || "").trim();
-  if (!value) { notify("OxaPay did not return a payment link. Please try again."); return false; }
+  if (!value) { notify("That link is missing. Please try again later."); return false; }
   if (/^https:\/\/(t|telegram)\.me\//i.test(value)) openTelegramLink(value);
   else return openLink(value);
   return true;

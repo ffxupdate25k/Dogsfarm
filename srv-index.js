@@ -2,6 +2,7 @@ require('dotenv').config();
 const path = require('path');
 const fs = require('fs');
 const express = require('express');
+const zlib = require('zlib');
 const config = require('./srv-config');
 const { init } = require('./srv-db');
 const tgApi = require('./srv-telegram');
@@ -28,15 +29,20 @@ const WEB_MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml'
 };
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'web-index.html')));
-app.get(/^\/(web-[A-Za-z0-9._-]+\.(?:html|js|css|png|jpe?g|webp|svg))$/, (req, res, next) => {
-  const file = req.params[0];
+const packed = new Map();
+function sendWeb(req, res, next, file) {
   const full = path.join(__dirname, file);
   if (!fs.existsSync(full)) return next();
-  res.set('Content-Type', WEB_MIME[path.extname(file).toLowerCase()] || 'application/octet-stream');
-  if (/\.(png|jpe?g|webp|svg)$/i.test(file)) res.set('Cache-Control', 'public, max-age=86400');
-  res.sendFile(full);
-});
+  const ext = path.extname(file).toLowerCase();
+  const gzip = /\.(html|js|css|svg)$/.test(ext) && req.acceptsEncodings('gzip');
+  const key = file + (gzip ? ':gz' : '');
+  if (!packed.has(key)) packed.set(key, gzip ? zlib.gzipSync(fs.readFileSync(full)) : fs.readFileSync(full));
+  res.set({ 'Content-Type': WEB_MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' });
+  if (gzip) res.set('Content-Encoding', 'gzip');
+  res.send(packed.get(key)); // Express adds an ETag, so unchanged files return 304
+}
+app.get('/', (req, res, next) => sendWeb(req, res, next, 'web-index.html'));
+app.get(/^\/(web-[A-Za-z0-9._-]+\.(?:html|js|css|png|jpe?g|webp|svg))$/, (req, res, next) => sendWeb(req, res, next, req.params[0]));
 
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   if (err instanceof HttpError) return res.status(err.status).json({ ...err.extra, error: err.message });

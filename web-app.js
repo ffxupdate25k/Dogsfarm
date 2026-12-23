@@ -16,7 +16,7 @@ import campaign from "./web-page-campaign.js";
 import watchads from "./web-page-watchads.js";
 import withdrawal from "./web-page-withdrawal.js";
 import history from "./web-page-history.js";
-import admin from "./web-page-admin.js"; import {startInAppInterstitial} from "./web-ads.js";
+const admin={render:async(el,ctx)=>(await import("./web-page-admin.js")).default.render(el,ctx)}; import {startInAppInterstitial} from "./web-ads.js";
 const routes={home:dashboard,profile,invite,onchain,wallet,task,leaderboard,promo,withdrawal,history,support,watchads,admin,campaign};
 if(!isTelegram()){document.getElementById("blocked").hidden=false;document.getElementById("boot-loader")?.remove();document.getElementById("route-loader")?.remove();} else boot();
 async function boot(){
@@ -36,7 +36,7 @@ async function boot(){
  paintBootProgress();
  // Start at 1%, steadily progress while the app initializes, and finish at 100% before hiding.
  const bootProgressTimer=setInterval(()=>{if(bootValue<90){bootValue=Math.min(90,bootValue+(bootValue<25?3:bootValue<60?2:1));paintBootProgress();}},95);
- const hideBoot=()=>{if(bootLoader){clearInterval(bootProgressTimer);bootValue=100;paintBootProgress();bootLoader.classList.add("is-complete");setTimeout(()=>{bootLoader.classList.add("hide");setTimeout(()=>bootLoader.remove(),300);},180);}};
+ const hideBoot=()=>{if(bootLoader){clearInterval(bootProgressTimer);bootValue=100;paintBootProgress();bootLoader.classList.add("is-complete");setTimeout(()=>{bootLoader.classList.add("hide");setTimeout(()=>bootLoader.remove(),200);},60);}};
  const showRoute=()=>{if(routeLoader){routeLoader.classList.add("show");}};
  const hideRoute=()=>{if(routeLoader){routeLoader.classList.remove("show");}};
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -65,7 +65,6 @@ async function boot(){
     const me = await api.getMe();
     if (!me.is_admin && me.automatic_ads_enabled !== false) setTimeout(() => startInAppInterstitial(), 2500);
    } catch (_) {}
-   await wait(Math.max(0,700-(performance.now()-started)));
    hideBoot();hideRoute();
   }
  }
@@ -75,8 +74,8 @@ async function boot(){
   current=name;window.dispatchEvent(new Event("gpx:page-change"));const page=routes[name]||routes.home;window.scrollTo(0,0);name==="home"?backButton.hide():backButton.show();
   const navStarted=performance.now(); if(!silent)showRoute();
   try{await page.render(app,{go});
-    if(!silent) await wait(Math.max(0,300-(performance.now()-navStarted)));
+    if(!silent) await wait(Math.max(0,120-(performance.now()-navStarted)));
     if(!silent) hideRoute();
 app.querySelectorAll(".page-back").forEach(b=>b.onclick=()=>go(stack.pop()||"home",true));app.querySelectorAll("[data-go]").forEach(b=>{if(!b.onclick)b.onclick=()=>{tap();go(b.dataset.go);};});}catch(e){hideRoute();if(e.gate)return enter();app.innerHTML=`<div class="empty">Couldn’t load this page.<br>${esc(e.message)}</div>`;}}
- backButton.onClick(()=>go(stack.pop()||"home",true)); window.addEventListener("gpx:gate",enter); enter(); setInterval(async()=>{if(document.hidden||current==="admin"||onGate)return;try{await api.getMe();}catch(e){if(e&&e.gate)enter();}},15000);
+ backButton.onClick(()=>go(stack.pop()||"home",true)); window.addEventListener("gpx:gate",enter); enter(); setInterval(async()=>{if(document.hidden||current==="admin"||onGate||!app.firstChild)return;try{await api.getMe();}catch(e){if(e&&e.gate)enter();}},15000);
 }

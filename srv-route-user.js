@@ -28,12 +28,15 @@ router.use(requireGate);
 
 router.get('/me', wrap(async (req,res)=>{
   const s=await getSettings();
-  const ref=await pool.query(`SELECT COUNT(*) AS n,COALESCE(SUM(reward),0) AS earned FROM referrals WHERE referrer_id=$1 AND status='completed'`,[req.user.id]);
-  const tasks=await pool.query(`SELECT COUNT(*) AS n FROM task_submissions WHERE user_id=$1 AND status='approved'`,[req.user.id]);
-  const total=await pool.query(`SELECT COALESCE(SUM(amount),0) AS n FROM transactions WHERE user_id=$1 AND amount>0`,[req.user.id]);
+  const q=(sql)=>pool.query(sql,[req.user.id]);
+  const [ref,tasks,total,wallet,ads,checked]=await Promise.all([
+    q(`SELECT COUNT(*) AS n,COALESCE(SUM(reward),0) AS earned FROM referrals WHERE referrer_id=$1 AND status='completed'`),
+    q(`SELECT COUNT(*) AS n FROM task_submissions WHERE user_id=$1 AND status='approved'`),
+    q(`SELECT COALESCE(SUM(amount),0) AS n FROM transactions WHERE user_id=$1 AND amount>0`),
+    req.user.gpx_wallet_address || svc.ensureGpxWallet(req.user.id),
+    svc.adStatus(req.user.id),
+    q('SELECT 1 FROM daily_checkins WHERE user_id=$1 AND checkin_date=CURRENT_DATE')]);
   const referrals=Number(ref.rows[0].n); const level=Math.max(0, Number(req.user.level_override ?? Math.floor(referrals/100))); const next=(level+1)*100;
-  const wallet=req.user.gpx_wallet_address || await svc.ensureGpxWallet(req.user.id);
-  const ads=await svc.adStatus(req.user.id);const checked=await pool.query('SELECT 1 FROM daily_checkins WHERE user_id=$1 AND checkin_date=CURRENT_DATE',[req.user.id]);
   res.json({id:req.user.id,name:svc.displayName(req.user),first_name:req.user.first_name,username:req.user.username,balance:Number(req.user.balance),usdt_balance:Number(req.user.usdt_balance||0),bnb_balance:Number(req.user.bnb_balance||0),bnb_per_1000_nxb:s.bnb_per_1000_nxb,daily_checkin_reward:s.daily_checkin_reward,campaign_price:s.campaign_dogs_per_user,checked_in_today:!!checked.rowCount,min_conversion_gpx:s.min_conversion_gpx,referrals,is_admin:req.isAdmin,created_at:req.user.created_at,referral_link:`https://t.me/${state.bot.username}?startapp=ref${req.user.id}`,wallet_address:String(req.user.wallet_address||'').startsWith('0x')?null:req.user.wallet_address||null,gpx_wallet_address:wallet,notifications_enabled:req.user.notifications_enabled!==false,level,level_progress:level>=10?100:(referrals%100),next_level_referrals:next,total_earned:Number(total.rows[0].n),tasks_completed:Number(tasks.rows[0].n),auto_payout:!!(s.payout_api_key&&s.payout_api_url),withdrawal_approval_required:s.withdrawal_approval_required!==false,referral_reward:s.referral_reward,min_withdraw:s.min_withdraw,max_withdraw:s.max_withdraw,withdrawals_per_day:s.withdrawals_per_day,ad_status:ads,automatic_ads_enabled:s.automatic_ads_enabled,withdrawals_enabled:s.withdrawals_enabled,support_telegram_link:s.support_telegram_link||''});
 }));
 
