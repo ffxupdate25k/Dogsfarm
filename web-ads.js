@@ -1,17 +1,15 @@
 import { api } from "./web-api.js";
-import { notify, haptic, getUser } from "./web-telegram.js";
+import { notify, haptic } from "./web-telegram.js";
 import { emitActivity } from "./web-live.js";
 
 const MONETAG_ZONE_ID = "11878092";
 const MONETAG_SDK_SRC = "https://libtl.com/sdk.js";
+const ADSGRAM_SDK_SRC = "https://sad.adsgram.ai/js/sad.min.js";
 
-let sdkPromise = null;
+let monetagPromise = null;
+let adsgramPromise = null;
 let inAppStarted = false;
 let busy = false;
-
-function zoneId() {
-  return MONETAG_ZONE_ID;
-}
 
 function showFn() {
   const fn = window["show_" + MONETAG_ZONE_ID];
@@ -20,67 +18,86 @@ function showFn() {
 
 export async function loadMonetag() {
   if (showFn()) return true;
-
-  if (!sdkPromise) {
-    sdkPromise = new Promise((resolve) => {
-      const existing = document.querySelector('script[data-gpx-monetag="1"]');
-      if (existing) {
-        if (showFn()) return resolve(true);
-        existing.addEventListener("load", () => resolve(!!showFn()), { once: true });
-        existing.addEventListener("error", () => resolve(false), { once: true });
-        setTimeout(() => resolve(!!showFn()), 7000);
-        return;
+  if (!monetagPromise) {
+    monetagPromise = new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok) => { if (!settled) { settled = true; resolve(!!ok); } };
+      let script = document.querySelector('script[data-gpx-monetag="1"]');
+      if (script) {
+        if (showFn()) return finish(true);
+        script.addEventListener("load", () => finish(!!showFn()), { once: true });
+        script.addEventListener("error", () => finish(false), { once: true });
+      } else {
+        script = document.createElement("script");
+        script.src = MONETAG_SDK_SRC;
+        script.async = true;
+        script.dataset.gpxMonetag = "1";
+        script.dataset.zone = MONETAG_ZONE_ID;
+        script.dataset.sdk = "show_" + MONETAG_ZONE_ID;
+        script.onload = () => finish(!!showFn());
+        script.onerror = () => finish(false);
+        document.head.appendChild(script);
       }
-
-      const script = document.createElement("script");
-      script.src = MONETAG_SDK_SRC;
-      script.async = true;
-      script.dataset.gpxMonetag = "1";
-      script.dataset.zone = MONETAG_ZONE_ID;
-      script.dataset.sdk = "show_" + MONETAG_ZONE_ID;
-      script.onload = () => resolve(!!showFn());
-      script.onerror = () => resolve(false);
-      document.head.appendChild(script);
-      setTimeout(() => resolve(!!showFn()), 7000);
-    });
+      setTimeout(() => finish(!!showFn()), 10000);
+    }).then(ok => { if (!ok) monetagPromise = null; return ok; });
   }
+  return monetagPromise;
+}
 
-  return sdkPromise;
+export async function loadAdsgram() {
+  if (window.Adsgram && typeof window.Adsgram.init === "function") return true;
+  if (!adsgramPromise) {
+    adsgramPromise = new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok) => { if (!settled) { settled = true; resolve(!!ok); } };
+      let script = document.querySelector('script[data-adsgram-sdk="1"]');
+      if (script) {
+        if (window.Adsgram) return finish(true);
+        script.addEventListener("load", () => finish(!!window.Adsgram), { once: true });
+        script.addEventListener("error", () => finish(false), { once: true });
+      } else {
+        script = document.createElement("script");
+        script.src = ADSGRAM_SDK_SRC;
+        script.async = true;
+        script.dataset.adsgramSdk = "1";
+        script.onload = () => finish(!!window.Adsgram);
+        script.onerror = () => finish(false);
+        document.head.appendChild(script);
+      }
+      setTimeout(() => finish(!!window.Adsgram), 10000);
+    }).then(ok => { if (!ok) adsgramPromise = null; return ok; });
+  }
+  return adsgramPromise;
+}
+
+function adsgramCompleted(result) {
+  // Adsgram resolves with { done: true } only after a rewarded view.
+  return !!(result && (result.done === true || result.status === "reward"));
+}
+
+async function showAdsgram(blockId) {
+  if (!String(blockId || "").trim()) throw new Error("Adsgram Block ID is not configured.");
+  if (!(await loadAdsgram())) throw new Error("Could not load Adsgram. Check your connection and try again.");
+  const controller = window.Adsgram.init({ blockId: String(blockId).trim() });
+  if (!controller || typeof controller.show !== "function") throw new Error("Adsgram could not open this ad. Check that the Block ID is correct.");
+  return controller.show();
 }
 
 export async function watchAd(button) {
   if (busy) return false;
   busy = true;
-
   const old = button?.textContent;
-  if (button) {
-    button.disabled = true;
-    button.textContent = "Loading ad…";
-  }
-
+  if (button) { button.disabled = true; button.textContent = "Loading ad…"; }
   try {
     const status = await api.ads.status();
-
     if (status.max_ads_per_day > 0 && status.remaining <= 0) {
       notify("You have reached today's ad limit. Come back tomorrow.");
       return false;
     }
-
-    const ready = await loadMonetag();
-    const show = showFn();
-
-    if (!ready || !show) {
-      notify("Monetag is still loading. Please try again in a few seconds.");
-      return false;
-    }
-
+    if (!(await loadMonetag()) || !showFn()) throw new Error("Monetag is unavailable right now. Please try again.");
     const session = await api.ads.start();
     if (button) button.textContent = "Showing ad…";
-
-    // Rewarded Interstitial: reward is granted by our server only after
-    // this Promise resolves successfully.
-    await show();
-
+    await showFn()();
     const reward = await api.ads.reward(session.nonce);
     haptic("success");
     notify(`Ad completed! +${Number(reward.reward).toLocaleString()} DOGS`);
@@ -92,93 +109,101 @@ export async function watchAd(button) {
     return false;
   } finally {
     busy = false;
-    if (button) {
-      button.disabled = false;
-      button.textContent = old || "Watch Ad";
-    }
+    if (button) { button.disabled = false; button.textContent = old || "Watch Ad"; }
   }
 }
 
+// The automatic popup uses the configured Adsgram interstitial block first.
+// Monetag remains a fallback for installations without an Adsgram interstitial.
 export async function startInAppInterstitial(options = {}) {
   if (inAppStarted || busy) return;
   const frequency = Math.max(0, Number(options.frequency ?? 5));
   const delay = Math.max(0, Number(options.delay ?? 300));
   if (!frequency) return;
+  let visits = 0, last = 0;
   try {
-    const visits = Number(localStorage.getItem("dogs_farm_ad_visits") || 0) + 1;
+    visits = Number(localStorage.getItem("dogs_farm_ad_visits") || 0) + 1;
     localStorage.setItem("dogs_farm_ad_visits", String(visits));
-    if (visits % frequency !== 0) return;
-    const last = Number(localStorage.getItem("dogs_farm_last_popup") || 0);
-    if (Date.now() - last < delay * 1000) return;
-  } catch (_) { /* Storage may be unavailable; continue with session-only frequency. */ }
+    last = Number(localStorage.getItem("dogs_farm_last_popup") || 0);
+  } catch (_) { visits = 1; }
+  if (visits % frequency !== 0 || Date.now() - last < delay * 1000) return;
+
   inAppStarted = true;
-  const ready = await loadMonetag();
-  const show = showFn();
-  if (!ready || !show || busy) return;
-  try {
-    await show({type:"inApp",inAppSettings:{frequency:1,capping:1,interval:delay,timeout:5,everyPage:false}});
-    try { localStorage.setItem("dogs_farm_last_popup", String(Date.now())); } catch (_) {}
-  } catch (_) { /* Automatic ads must never break the Mini App UI. */ }
-}
-
-
-// Earn More campaign rewarded ads. SDK completion is checked before the server
-// session is consumed; server nonce prevents duplicate claims, but providers must
-// be configured with their own server-side postback for stronger verification.
-export async function playEarnCampaignAd(provider, button) {
-  if (busy) return false;
   busy = true;
-  const old = button?.textContent;
-  if (button) { button.disabled = true; button.textContent = "Loading ad…"; }
   try {
-    const session = await api.earnCampaign.start(provider);
-    let completed = false;
-    if (provider === "adsgram") {
-      const block = await api.earnCampaign.status();
-      if (!block.adsgram_block_id) throw new Error("Adsgram Block ID has not been added by the admin yet.");
-      if (!window.Adsgram || typeof window.Adsgram.init !== "function") {
-        await new Promise((resolve,reject)=>{
-          let sc=document.querySelector('script[data-adsgram-sdk="1"]');
-          if(sc){ if(window.Adsgram) return resolve(); sc.addEventListener('load',resolve,{once:true}); sc.addEventListener('error',reject,{once:true}); return; }
-          sc=document.createElement('script'); sc.src='https://sad.adsgram.ai/js/sad.min.js'; sc.async=true; sc.dataset.adsgramSdk='1'; sc.onload=resolve; sc.onerror=()=>reject(new Error('Could not load Adsgram SDK.')); document.head.appendChild(sc);
-        });
-      }
-      if (!window.Adsgram) throw new Error("Adsgram SDK is unavailable. Try again.");
-      if(button) button.textContent="Showing Adsgram…";
-      const controller=window.Adsgram.init({blockId:block.adsgram_block_id});
-      const result=await controller.show();
-      completed=!!(result && (result.done===true || result.status==='reward'));
-    } else {
-      const ready=await loadMonetag(), show=showFn();
-      if(!ready||!show) throw new Error("Monetag is still loading. Try again.");
-      if(button) button.textContent="Showing Monetag…";
-      await show(); completed=true;
+    const me = await api.getMe();
+    if (me.is_admin || me.automatic_ads_enabled === false) return;
+    const id = String(me.adsgram_interstitial_id || "").trim();
+    if (id.startsWith("int-")) {
+      await showAdsgram(id);
+    } else if (await loadMonetag()) {
+      const show = showFn();
+      if (show) await show({ type: "inApp", inAppSettings: { frequency: 1, capping: 1, interval: delay, timeout: 5, everyPage: false } });
     }
-    if(!completed) { notify("The ad was not completed, so no progress was added."); return false; }
-    await api.earnCampaign.complete(provider,session.nonce);
-    haptic("success"); notify("Ad completed! Your Earn More progress has been updated.");
-    return true;
-  } catch(e) { notify(e?.message || (e?.description ? "Adsgram: " + e.description : "Could not complete this ad.")); return false; }
-  finally { busy=false; if(button){button.disabled=false;button.textContent=old||"Watch ad";} }
+    try { localStorage.setItem("dogs_farm_last_popup", String(Date.now())); } catch (_) {}
+  } catch (_) {
+    // Popup failures must never block the Mini App.
+  } finally { busy = false; }
 }
 
-// Adsgram interstitial at natural breaks: no reward, at most once every 3 minutes.
+// Optional rewarded break ad after a user action. No reward is issued here.
 let lastBreakAd = 0;
 export async function showBreakAd() {
   if (busy || Date.now() - lastBreakAd < 180000) return;
   busy = true;
   try {
     const me = await api.getMe();
-    const id = String(me.adsgram_interstitial_id || "");
+    const id = String(me.adsgram_interstitial_id || "").trim();
     if (me.is_admin || me.automatic_ads_enabled === false || !id.startsWith("int-")) return;
-    if (!window.Adsgram) await new Promise((resolve, reject) => {
-      const sc = document.createElement("script");
-      sc.src = "https://sad.adsgram.ai/js/sad.min.js";
-      sc.onload = resolve; sc.onerror = reject;
-      document.head.appendChild(sc);
-    });
     lastBreakAd = Date.now();
-    await window.Adsgram.init({ blockId: id }).show();
-  } catch (_) { /* No ad or closed early: stay silent. */ }
-  finally { busy = false; }
+    await showAdsgram(id);
+  } catch (_) {
+    // A failed/closed interstitial must not interrupt the user's action.
+  } finally { busy = false; }
+}
+
+// Earn More: count progress only when Adsgram confirms a completed rewarded view.
+export async function playEarnCampaignAd(provider, button) {
+  if (busy) return false;
+  busy = true;
+  const old = button?.textContent;
+  if (button) { button.disabled = true; button.textContent = "Loading ad…"; }
+  try {
+    const config = provider === "adsgram" ? await api.earnCampaign.status() : null;
+    if (provider === "adsgram") {
+      if (!config?.adsgram_block_id) throw new Error("Adsgram Reward Block ID has not been added by the admin yet.");
+      if (button) button.textContent = "Opening Adsgram…";
+      // Load and validate the SDK before creating a server session.
+      if (!(await loadAdsgram())) throw new Error("Could not load Adsgram. Check your connection and try again.");
+    } else if (provider === "monetag") {
+      if (!(await loadMonetag()) || !showFn()) throw new Error("Monetag is unavailable right now. Please try again.");
+    } else {
+      throw new Error("Unknown ad network.");
+    }
+
+    const session = await api.earnCampaign.start(provider);
+    if (button) button.textContent = provider === "adsgram" ? "Showing Adsgram…" : "Showing Monetag…";
+    let completed = false;
+    if (provider === "adsgram") {
+      const result = await window.Adsgram.init({ blockId: String(config.adsgram_block_id).trim() }).show();
+      completed = adsgramCompleted(result);
+    } else {
+      await showFn()();
+      completed = true;
+    }
+    if (!completed) {
+      notify("The ad was closed or not completed. No progress was added.");
+      return false;
+    }
+    await api.earnCampaign.complete(provider, session.nonce);
+    haptic("success");
+    notify("Ad completed! Your Earn More progress has been updated.");
+    return true;
+  } catch (e) {
+    notify(e?.message || "Could not complete this ad. Please try again.");
+    return false;
+  } finally {
+    busy = false;
+    if (button) { button.disabled = false; button.textContent = old || "Watch ad"; }
+  }
 }
