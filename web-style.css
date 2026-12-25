@@ -1033,3 +1033,6 @@ html[data-theme=dark] #app .barn{filter:saturate(.8) brightness(.8)}
 .xm-theme{position:absolute}
 #app .page .xm-credit{white-space:nowrap;gap:5px;font-size:13px;padding:13px 14px;max-width:100%;justify-content:center}#app .page .xm-credit b{font-size:15px;color:#b3121f!important}
 #app .page .card>label{display:flex;align-items:center;gap:8px}#app .page .card>label span{flex:1}#app .page .card>label input{width:22px;height:22px;margin:0}
+#app .page :is(.ad-main-card,.ad-stats>div){background:var(--card)!important;border:1px solid var(--edge)!important}
+#app .page .ad-main-card :is(b,small,span,p),#app .page .ad-main-card>div{color:var(--ink)!important}
+#app .page .ad-main-card :is(small,p){color:var(--muted)!important}

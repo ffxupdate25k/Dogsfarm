@@ -158,6 +158,6 @@ export async function playEarnCampaignAd(provider, button) {
     await api.earnCampaign.complete(provider,session.nonce);
     haptic("success"); notify("Ad completed! Your Earn More progress has been updated.");
     return true;
-  } catch(e) { notify(e?.message||"Could not complete this ad."); return false; }
+  } catch(e) { notify(e?.message || (e?.description ? "Adsgram: " + e.description : "Could not complete this ad.")); return false; }
   finally { busy=false; if(button){button.disabled=false;button.textContent=old||"Watch ad";} }
 }
