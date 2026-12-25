@@ -14,10 +14,11 @@ import promo from "./web-page-promo.js";
 import support from "./web-page-support.js";
 import campaign from "./web-page-campaign.js";
 import watchads from "./web-page-watchads.js";
+import earnmore from "./web-page-earnmore.js";
 import withdrawal from "./web-page-withdrawal.js";
 import history from "./web-page-history.js";
 const admin={render:async(el,ctx)=>(await import("./web-page-admin.js")).default.render(el,ctx)}; import {startInAppInterstitial} from "./web-ads.js";
-const routes={home:dashboard,profile,invite,onchain,wallet,task,leaderboard,promo,withdrawal,history,support,watchads,admin,campaign};
+const routes={home:dashboard,profile,invite,onchain,wallet,task,leaderboard,promo,withdrawal,history,support,watchads,earnmore,admin,campaign};
 function hideBootLoader(){
  const loader=document.getElementById("boot-loader");
  if(loader){loader.classList.add("hide");setTimeout(()=>loader.remove(),280);}
@@ -56,7 +57,7 @@ async function boot(){
    // to admin accounts; rewarded ads remain available from the Watch Ads page.
    try {
     const me = await api.getMe();
-    if (!me.is_admin && me.automatic_ads_enabled !== false) setTimeout(() => startInAppInterstitial(), 2500);
+    if (!me.is_admin && me.automatic_ads_enabled !== false) setTimeout(() => startInAppInterstitial({frequency:me.popup_ad_frequency,delay:me.popup_ad_delay}), 2500);
    } catch (_) {}
    
   }

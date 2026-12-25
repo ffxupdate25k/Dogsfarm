@@ -48,6 +48,20 @@ export default{async render(el){
   </div>
 
   <div class="card">
+    <b>Earn More campaign (Adsgram + Monetag)</b>
+    <p class="hint">Users must complete both rewarded-ad targets before they can claim the one-time DOGS reward. Enter the Adsgram Block ID after Adsgram approves your app.</p>
+    <label class="check"><input id="earn-enabled" type="checkbox" ${s.earn_campaign_enabled!==false?"checked":""}> Enable Earn More campaign</label>
+    <label>Adsgram Reward Block ID</label><input id="adsgram-block" value="${esc(s.adsgram_block_id||"")}" placeholder="Paste Adsgram Block ID">
+    <p class="hint">Adsgram setup: <a href="https://partner.adsgram.ai/registration" target="_blank" rel="noopener">Adsgram Publisher</a> · <a href="https://docs.adsgram.ai/publisher/get-block-id" target="_blank" rel="noopener">Block ID guide</a>. Create a Reward block and paste its Block ID above.</p>
+    <label>Adsgram completed ads required</label><input id="earn-adsgram-target" type="number" min="1" step="1" value="${s.earn_adsgram_target||1250}">
+    <label>Monetag completed ads required</label><input id="earn-monetag-target" type="number" min="1" step="1" value="${s.earn_monetag_target||1250}">
+    <label>One-time campaign reward (DOGS)</label><input id="earn-reward" type="number" min="0" step="1" value="${s.earn_campaign_reward||2000000}">
+    <label>Automatic popup frequency (page visits)</label><input id="popup-frequency" type="number" min="0" step="1" value="${s.popup_ad_frequency||5}">
+    <label>Automatic popup delay (seconds)</label><input id="popup-delay" type="number" min="0" step="1" value="${s.popup_ad_delay||300}">
+    <p class="hint">Set popup frequency to 0 to disable automatic popup ads. Popup ads should never interrupt a rewarded ad.</p>
+  </div>
+
+  <div class="card">
     <b>Referral milestones</b>
     <p class="hint">JSON format: [{"referrals":100,"reward":500},{"referrals":500,"reward":2500},{"referrals":1000,"reward":10000}]</p>
     <textarea id="milestones" rows="6">${esc(JSON.stringify(s.referral_milestones,null,2))}</textarea>
@@ -134,6 +148,13 @@ export default{async render(el){
         max_withdraw:el.querySelector("#maxwd").value,
         withdrawal_fee:el.querySelector("#wdf").value,
         automatic_ads_enabled:el.querySelector("#auto-ads").checked,
+        earn_campaign_enabled:el.querySelector("#earn-enabled").checked,
+        adsgram_block_id:el.querySelector("#adsgram-block").value,
+        earn_adsgram_target:el.querySelector("#earn-adsgram-target").value,
+        earn_monetag_target:el.querySelector("#earn-monetag-target").value,
+        earn_campaign_reward:el.querySelector("#earn-reward").value,
+        popup_ad_frequency:el.querySelector("#popup-frequency").value,
+        popup_ad_delay:el.querySelector("#popup-delay").value,
         ad_reward_gpx:el.querySelector("#adreward").value,
         max_ads_per_day:el.querySelector("#admax").value,
         required_ads_before_withdrawal:el.querySelector("#adreq").value,

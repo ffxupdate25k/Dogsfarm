@@ -35,6 +35,7 @@ export const api={
  registerBiometric:(token,pin)=>post('/api/security/biometric/register',{token,pin}), verifyBiometric:(token)=>post('/api/security/biometric/verify',{token}), revokeBiometric:()=>post('/api/security/biometric/revoke'),
  transferGpx:(address,amount,security)=>post("/api/onchain/transfer",{address,amount,security}),
  ads:{status:()=>http("/api/ads/status"),start:()=>post("/api/ads/start"),reward:(nonce)=>post("/api/ads/reward",{nonce})},
+ earnCampaign:{status:()=>http("/api/earn-campaign"),start:(provider)=>post("/api/earn-campaign/start",{provider}),complete:(provider,nonce)=>post("/api/earn-campaign/complete",{provider,nonce}),claim:()=>post("/api/earn-campaign/claim")},
  setNotifications:(enabled)=>post("/api/notifications",{enabled}),
  admin:{
   submissions:()=>http("/api/admin/submissions"), approveSubmission:(id)=>post(`/api/admin/submissions/${id}/approve`), rejectSubmission:(id)=>post(`/api/admin/submissions/${id}/reject`),

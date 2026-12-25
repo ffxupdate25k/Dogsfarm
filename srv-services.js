@@ -347,6 +347,60 @@ async function reviewSubmission(id, approve, adminId) {
   notifyUser(done.userId, approve ? `✅ Your screenshot for "${done.title}" was approved.` : `❌ Your screenshot for "${done.title}" was declined. You can upload a new one.`);
 }
 
+
+// ---------- Earn More dual-network campaign ----------
+async function earnCampaignStatus(userId) {
+  const s = await getSettings();
+  const r = await pool.query('SELECT adsgram_count,monetag_count,claimed_at FROM earn_ad_progress WHERE user_id=$1', [userId]);
+  const row = r.rows[0] || {adsgram_count:0,monetag_count:0,claimed_at:null};
+  const a = Number(row.adsgram_count||0), m = Number(row.monetag_count||0);
+  const at = Math.max(1,Number(s.earn_adsgram_target||1250)), mt = Math.max(1,Number(s.earn_monetag_target||1250));
+  return {enabled:!!s.earn_campaign_enabled, adsgram_count:a, monetag_count:m, adsgram_target:at, monetag_target:mt,
+    reward:Math.max(0,Number(s.earn_campaign_reward||2000000)), adsgram_block_id:String(s.adsgram_block_id||''),
+    claimed:!!row.claimed_at, eligible:a>=at&&m>=mt&&!row.claimed_at};
+}
+async function startEarnAd(userId, provider) {
+  provider=String(provider||'').toLowerCase();
+  if(!['adsgram','monetag'].includes(provider)) throw new HttpError(400,'Unknown ad network.');
+  const s=await getSettings();
+  if(!s.earn_campaign_enabled) throw new HttpError(400,'The Earn More campaign is currently paused.');
+  if(provider==='adsgram'&&!s.adsgram_block_id) throw new HttpError(400,'Adsgram is not configured yet.');
+  const nonce=crypto.randomBytes(32).toString('hex');
+  const hash=crypto.createHash('sha256').update(nonce).digest('hex');
+  await pool.query(`INSERT INTO earn_ad_sessions(user_id,provider,nonce_hash,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')`,[userId,provider,hash]);
+  return {nonce,provider};
+}
+async function completeEarnAd(userId, provider, nonce) {
+  provider=String(provider||'').toLowerCase();
+  const hash=crypto.createHash('sha256').update(String(nonce||'')).digest('hex');
+  return tx(async c=>{
+    const session=await c.query(`SELECT id FROM earn_ad_sessions WHERE user_id=$1 AND provider=$2 AND nonce_hash=$3 AND used_at IS NULL AND expires_at>now() FOR UPDATE`,[userId,provider,hash]);
+    if(!session.rowCount) throw new HttpError(400,'Ad session expired or already used. Please try again.');
+    await c.query('UPDATE earn_ad_sessions SET used_at=now() WHERE id=$1',[session.rows[0].id]);
+    await c.query(`INSERT INTO earn_ad_progress(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING`,[userId]);
+    const col=provider==='adsgram'?'adsgram_count':'monetag_count';
+    await c.query(`UPDATE earn_ad_progress SET ${col}=${col}+1,updated_at=now() WHERE user_id=$1`,[userId]);
+    const updated=await c.query('SELECT adsgram_count,monetag_count,claimed_at FROM earn_ad_progress WHERE user_id=$1',[userId]);
+    const x=updated.rows[0]; const cfg=await getSettings(); const at=Math.max(1,Number(cfg.earn_adsgram_target||1250)), mt=Math.max(1,Number(cfg.earn_monetag_target||1250));
+    return {adsgram_count:Number(x.adsgram_count),monetag_count:Number(x.monetag_count),adsgram_target:at,monetag_target:mt,claimed:!!x.claimed_at,eligible:Number(x.adsgram_count)>=at&&Number(x.monetag_count)>=mt&&!x.claimed_at};
+  });
+}
+async function claimEarnCampaign(userId) {
+  const s=await getSettings();
+  return tx(async c=>{
+    await c.query('INSERT INTO earn_ad_progress(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING',[userId]);
+    const r=await c.query('SELECT * FROM earn_ad_progress WHERE user_id=$1 FOR UPDATE',[userId]);
+    const row=r.rows[0], at=Math.max(1,Number(s.earn_adsgram_target||1250)), mt=Math.max(1,Number(s.earn_monetag_target||1250));
+    if(!s.earn_campaign_enabled) throw new HttpError(400,'The campaign is paused.');
+    if(row.claimed_at) throw new HttpError(400,'You have already claimed this campaign reward.');
+    if(Number(row.adsgram_count)<at||Number(row.monetag_count)<mt) throw new HttpError(400,'Complete both ad network targets before claiming.');
+    const reward=Math.max(0,Number(s.earn_campaign_reward||2000000));
+    await c.query('UPDATE earn_ad_progress SET claimed_at=now(),updated_at=now() WHERE user_id=$1',[userId]);
+    if(reward>0){await c.query('UPDATE users SET balance=balance+$1 WHERE id=$2',[reward,userId]);await c.query(`INSERT INTO transactions(user_id,amount,type,title) VALUES($1,$2,'campaign','Earn More Campaign Reward')`,[userId,reward]);}
+    return {ok:true,reward};
+  });
+}
+
 // ---------- Monetag rewarded ads ----------
 async function adStatus(userId) {
   const s = await getSettings();
@@ -907,7 +961,7 @@ async function getRecipientByGpxWallet(address) {
 }
 
 module.exports = {
-  money, displayName, notifyUser, notifyAdmins, adStatus, startAd, rewardAd,
+  money, displayName, notifyUser, notifyAdmins, adStatus, startAd, rewardAd, earnCampaignStatus, startEarnAd, completeEarnAd, claimEarnCampaign,
   registerUser, completeReferral, checkGate, clearGateCache, completeAutoTask, startTimerTask, completeTimerTask,
   createWithdrawal, processWithdrawal, approveWithdrawal, sendPayoutNow, recoverPayouts, classifyPayout, shortAddr,
   reviewSubmission, notifyAdmins, adjustBalance, setUserLevel, addAdmin, removeAdmin, setUserBanned, runBroadcast, ensureGpxWallet, generateGpxWallet, revokeGpxWallet, claimDailyCheckin, transferGpx, setNotifications, redeemPromo,

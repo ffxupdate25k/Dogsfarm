@@ -16,7 +16,7 @@ export default{async render(el,{go}){
     <section class="sign"><small>Your harvest</small><strong>${balance}</strong><em>DOGS</em><button class="btn" data-go="withdrawal">🦴 Withdraw DOGS</button></section>
     ${admin}
     <button class="btn feed" data-checkin ${me.checked_in_today?"disabled":""}>${me.checked_in_today?"🐶 Pup fed today":`🍖 Feed your pup, get ${Number(me.daily_checkin_reward||25)} DOGS`}</button>
-    <div class="field">${row("task","🌾","Farm tasks","Complete tasks, earn DOGS")}${row("watchads","📺","Watch ads","DOGS for every ad")}${row("invite","🐕","Grow the pack","Invite friends")}${row("campaign","📣","Campaign","Promote your link")}${row("promo","🎟️","Promo code","Redeem a code")}${row("leaderboard","🏆","Top farmers","See the ranking")}</div>
+    <div class="field">${row("task","🌾","Farm tasks","Complete tasks, earn DOGS")}${row("watchads","📺","Watch ads","DOGS for every ad")}${row("earnmore","🎁","Earn More","Complete both ad networks & claim 2M DOGS")}${row("invite","🐕","Grow the pack","Invite friends")}${row("campaign","📣","Campaign","Promote your link")}${row("promo","🎟️","Promo code","Redeem a code")}${row("leaderboard","🏆","Top farmers","See the ranking")}</div>
    </div>${bottom("home")}
   </section>`;
   bind(el,go);

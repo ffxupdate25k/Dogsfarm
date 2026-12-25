@@ -99,26 +99,65 @@ export async function watchAd(button) {
   }
 }
 
-export async function startInAppInterstitial() {
-  if (inAppStarted) return;
+export async function startInAppInterstitial(options = {}) {
+  if (inAppStarted || busy) return;
+  const frequency = Math.max(0, Number(options.frequency ?? 5));
+  const delay = Math.max(0, Number(options.delay ?? 300));
+  if (!frequency) return;
+  try {
+    const visits = Number(localStorage.getItem("dogs_farm_ad_visits") || 0) + 1;
+    localStorage.setItem("dogs_farm_ad_visits", String(visits));
+    if (visits % frequency !== 0) return;
+    const last = Number(localStorage.getItem("dogs_farm_last_popup") || 0);
+    if (Date.now() - last < delay * 1000) return;
+  } catch (_) { /* Storage may be unavailable; continue with session-only frequency. */ }
   inAppStarted = true;
-
   const ready = await loadMonetag();
   const show = showFn();
-  if (!ready || !show) return;
-
+  if (!ready || !show || busy) return;
   try {
-    await show({
-      type: "inApp",
-      inAppSettings: {
-        frequency: 5,
-        capping: 1,
-        interval: 300,
-        timeout: 5,
-        everyPage: false
+    await show({type:"inApp",inAppSettings:{frequency:1,capping:1,interval:delay,timeout:5,everyPage:false}});
+    try { localStorage.setItem("dogs_farm_last_popup", String(Date.now())); } catch (_) {}
+  } catch (_) { /* Automatic ads must never break the Mini App UI. */ }
+}
+
+
+// Earn More campaign rewarded ads. SDK completion is checked before the server
+// session is consumed; server nonce prevents duplicate claims, but providers must
+// be configured with their own server-side postback for stronger verification.
+export async function playEarnCampaignAd(provider, button) {
+  if (busy) return false;
+  busy = true;
+  const old = button?.textContent;
+  if (button) { button.disabled = true; button.textContent = "Loading ad…"; }
+  try {
+    const session = await api.earnCampaign.start(provider);
+    let completed = false;
+    if (provider === "adsgram") {
+      const block = await api.earnCampaign.status();
+      if (!block.adsgram_block_id) throw new Error("Adsgram Block ID has not been added by the admin yet.");
+      if (!window.Adsgram || typeof window.Adsgram.init !== "function") {
+        await new Promise((resolve,reject)=>{
+          let sc=document.querySelector('script[data-adsgram-sdk="1"]');
+          if(sc){ if(window.Adsgram) return resolve(); sc.addEventListener('load',resolve,{once:true}); sc.addEventListener('error',reject,{once:true}); return; }
+          sc=document.createElement('script'); sc.src='https://sad.adsgram.ai/js/sad.min.js'; sc.async=true; sc.dataset.adsgramSdk='1'; sc.onload=resolve; sc.onerror=()=>reject(new Error('Could not load Adsgram SDK.')); document.head.appendChild(sc);
+        });
       }
-    });
-  } catch (_) {
-    // Automatic ads must never break the Mini App UI.
-  }
+      if (!window.Adsgram) throw new Error("Adsgram SDK is unavailable. Try again.");
+      if(button) button.textContent="Showing Adsgram…";
+      const controller=window.Adsgram.init({blockId:block.adsgram_block_id});
+      const result=await controller.show();
+      completed=!!(result && (result.done===true || result.status==='reward'));
+    } else {
+      const ready=await loadMonetag(), show=showFn();
+      if(!ready||!show) throw new Error("Monetag is still loading. Try again.");
+      if(button) button.textContent="Showing Monetag…";
+      await show(); completed=true;
+    }
+    if(!completed) { notify("The ad was not completed, so no progress was added."); return false; }
+    await api.earnCampaign.complete(provider,session.nonce);
+    haptic("success"); notify("Ad completed! Your Earn More progress has been updated.");
+    return true;
+  } catch(e) { notify(e?.message||"Could not complete this ad."); return false; }
+  finally { busy=false; if(button){button.disabled=false;button.textContent=old||"Watch ad";} }
 }
