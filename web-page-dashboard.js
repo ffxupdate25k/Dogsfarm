@@ -1,3 +1,4 @@
+import {showBreakAd} from "./web-ads.js";
 import {api} from "./web-api.js";
 import {getUser,getDisplayName,tap,notify} from "./web-telegram.js";
 import {santaDog} from "./web-icons.js";
@@ -24,7 +25,7 @@ export default{async render(el,{go}){
   bind(el,go);
   el.querySelectorAll("[data-checkin]").forEach(checkin=>{
    if(checkin.disabled)return;
-   checkin.onclick=async()=>{checkin.disabled=true;try{const r=await api.dailyCheckin();tap();notify(`Daily reward claimed: +${Number(r.reward).toLocaleString()} DOGS`);await draw();}catch(e){checkin.disabled=false;notify(e.message||"Daily check-in failed.");}};
+   checkin.onclick=async()=>{checkin.disabled=true;try{const r=await api.dailyCheckin();tap();notify(`Daily reward claimed: +${Number(r.reward).toLocaleString()} DOGS`);await draw();showBreakAd();}catch(e){checkin.disabled=false;notify(e.message||"Daily check-in failed.");}};
   });
  };
  await draw();

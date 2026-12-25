@@ -161,3 +161,24 @@ export async function playEarnCampaignAd(provider, button) {
   } catch(e) { notify(e?.message || (e?.description ? "Adsgram: " + e.description : "Could not complete this ad.")); return false; }
   finally { busy=false; if(button){button.disabled=false;button.textContent=old||"Watch ad";} }
 }
+
+// Adsgram interstitial at natural breaks: no reward, at most once every 3 minutes.
+let lastBreakAd = 0;
+export async function showBreakAd() {
+  if (busy || Date.now() - lastBreakAd < 180000) return;
+  busy = true;
+  try {
+    const me = await api.getMe();
+    const id = String(me.adsgram_interstitial_id || "");
+    if (me.is_admin || me.automatic_ads_enabled === false || !id.startsWith("int-")) return;
+    if (!window.Adsgram) await new Promise((resolve, reject) => {
+      const sc = document.createElement("script");
+      sc.src = "https://sad.adsgram.ai/js/sad.min.js";
+      sc.onload = resolve; sc.onerror = reject;
+      document.head.appendChild(sc);
+    });
+    lastBreakAd = Date.now();
+    await window.Adsgram.init({ blockId: id }).show();
+  } catch (_) { /* No ad or closed early: stay silent. */ }
+  finally { busy = false; }
+}

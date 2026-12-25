@@ -51,7 +51,7 @@ export default{async render(el){
     <b>Earn More campaign (Adsgram + Monetag)</b>
     <p class="hint">Users must complete both rewarded-ad targets before they can claim the one-time DOGS reward. Enter the Adsgram Block ID after Adsgram approves your app.</p>
     <label class="check"><input id="earn-enabled" type="checkbox" ${s.earn_campaign_enabled!==false?"checked":""}> Enable Earn More campaign</label>
-    <label>Adsgram Reward Block ID</label><input id="adsgram-block" value="${esc(s.adsgram_block_id||"")}" placeholder="Paste Adsgram Block ID">
+    <label>Adsgram Interstitial Block ID (starts with int-)</label><input id="adsgram-int" value="${esc(s.adsgram_interstitial_id||"")}" placeholder="int-12345"><label>Adsgram Reward Block ID</label><input id="adsgram-block" value="${esc(s.adsgram_block_id||"")}" placeholder="Paste Adsgram Block ID">
     <p class="hint">Adsgram setup: <a href="https://partner.adsgram.ai/registration" target="_blank" rel="noopener">Adsgram Publisher</a> · <a href="https://docs.adsgram.ai/publisher/get-block-id" target="_blank" rel="noopener">Block ID guide</a>. Create a Reward block and paste its Block ID above.</p>
     <label>Adsgram completed ads required</label><input id="earn-adsgram-target" type="number" min="1" step="1" value="${s.earn_adsgram_target||1250}">
     <label>Monetag completed ads required</label><input id="earn-monetag-target" type="number" min="1" step="1" value="${s.earn_monetag_target||1250}">
@@ -150,6 +150,7 @@ export default{async render(el){
         automatic_ads_enabled:el.querySelector("#auto-ads").checked,
         earn_campaign_enabled:el.querySelector("#earn-enabled").checked,
         adsgram_block_id:el.querySelector("#adsgram-block").value,
+        adsgram_interstitial_id:el.querySelector("#adsgram-int").value,
         earn_adsgram_target:el.querySelector("#earn-adsgram-target").value,
         earn_monetag_target:el.querySelector("#earn-monetag-target").value,
         earn_campaign_reward:el.querySelector("#earn-reward").value,
