@@ -75,12 +75,47 @@ function adsgramCompleted(result) {
   return !!(result && (result.done === true || result.status === "reward"));
 }
 
-async function showAdsgram(blockId) {
-  if (!String(blockId || "").trim()) throw new Error("Adsgram Block ID is not configured.");
+async function showAdsgram(blockId, options = {}) {
+  const id = String(blockId || "").trim();
+  if (!/^int-\\d+$/.test(id) && !/^\\d+$/.test(id)) {
+    throw new Error("Invalid Adsgram Block ID. Reward IDs must contain digits only; Interstitial IDs must start with int-.");
+  }
   if (!(await loadAdsgram())) throw new Error("Could not load Adsgram. Check your connection and try again.");
-  const controller = window.Adsgram.init({ blockId: String(blockId).trim() });
-  if (!controller || typeof controller.show !== "function") throw new Error("Adsgram could not open this ad. Check that the Block ID is correct.");
-  return controller.show();
+  const controller = window.Adsgram.init({ blockId: id, debug: false });
+  if (!controller || typeof controller.show !== "function") throw new Error("Adsgram could not initialize this block. Check the Block ID.");
+
+  // Adsgram normally displays its own alert for empty inventory. Subscribe to
+  // its documented events so we can present a calm in-app message instead.
+  let notFound = false;
+  const onBannerNotFound = () => {
+    notFound = true;
+    notify("Ads are temporarily unavailable from Adsgram. Please try again later or use Monetag.");
+  };
+  const onError = () => {
+    notify("Adsgram couldn't load an ad. Please try again shortly.");
+  };
+  try {
+    controller.addEventListener?.("onBannerNotFound", onBannerNotFound);
+    controller.addEventListener?.("onError", onError);
+    const result = await controller.show();
+    if (options.requireReward && !(result && result.done === true)) {
+      throw new Error("Adsgram did not confirm a completed rewarded ad.");
+    }
+    return result;
+  } catch (error) {
+    if (!notFound && !options.silent) {
+      const description = String(error?.description || error?.message || "");
+      if (/banner.?not.?found|no ads|no banner/i.test(description)) {
+        notify("No Adsgram ads are available right now. Please try again later or use Monetag.");
+      } else if (description) {
+        notify("Adsgram couldn't show an ad: " + description.slice(0, 180));
+      }
+    }
+    throw error;
+  } finally {
+    try { controller.removeEventListener?.("onBannerNotFound", onBannerNotFound); } catch (_) {}
+    try { controller.removeEventListener?.("onError", onError); } catch (_) {}
+  }
 }
 
 export async function watchAd(button) {
@@ -172,6 +207,7 @@ export async function playEarnCampaignAd(provider, button) {
     const config = provider === "adsgram" ? await api.earnCampaign.status() : null;
     if (provider === "adsgram") {
       if (!config?.adsgram_block_id) throw new Error("Adsgram Reward Block ID has not been added by the admin yet.");
+      if (!/^\\d+$/.test(String(config.adsgram_block_id).trim())) throw new Error("Invalid Adsgram Reward Block ID. It must contain digits only. Do not use an int- Interstitial ID here.");
       if (button) button.textContent = "Opening Adsgram…";
       // Load and validate the SDK before creating a server session.
       if (!(await loadAdsgram())) throw new Error("Could not load Adsgram. Check your connection and try again.");
@@ -185,7 +221,11 @@ export async function playEarnCampaignAd(provider, button) {
     if (button) button.textContent = provider === "adsgram" ? "Showing Adsgram…" : "Showing Monetag…";
     let completed = false;
     if (provider === "adsgram") {
-      const result = await window.Adsgram.init({ blockId: String(config.adsgram_block_id).trim() }).show();
+      const rewardBlockId = String(config.adsgram_block_id).trim();
+      if (!/^\\d+$/.test(rewardBlockId)) {
+        throw new Error("The Adsgram Reward Block ID is invalid. Use the digits-only ID from a Reward ad block, not an int- Interstitial ID.");
+      }
+      const result = await showAdsgram(rewardBlockId, { requireReward: true });
       completed = adsgramCompleted(result);
     } else {
       await showFn()();
