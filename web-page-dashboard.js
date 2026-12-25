@@ -32,8 +32,8 @@ export function bottom(active){
  const n=(id,label,ic)=>`<button data-go="${id}" class="${active===id?"on":""}">${icons[ic]}<span>${label}</span></button>`;
  return `<nav class="bottom nb-bottom">
   ${n("home","Home","home")}
-  ${n("leaderboard","Stats","leaderboard")}
-  <button class="nb-bottom-bonus" data-go="task" aria-label="Tasks">🦴</button>
+  ${n("invite","Invite","invite")}
+  <button class="nb-bottom-bonus" data-go="promo" aria-label="Gifts">🎁</button>
   ${n("wallet","Wallet","wallet")}
   ${n("profile","Profile","profile")}
  </nav>`;

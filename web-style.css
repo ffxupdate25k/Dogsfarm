@@ -990,3 +990,17 @@ html,body{background:#d3e6a4!important}
 @keyframes df-loading{from{transform:translateX(-15%)}to{transform:translateX(145%)}}
 @keyframes df-paw{from{transform:translateY(0) scale(.96)}to{transform:translateY(-7px) scale(1.04)}}
 @media(prefers-reduced-motion:reduce){.boot-paw,.boot-progress span{animation:none!important}}
+
+/* Christmas layer: keeps the farm colours */
+body:after{content:"❄";position:fixed;top:-20px;left:8%;color:#fff;font-size:14px;pointer-events:none;z-index:999;text-shadow:18vw 14vh #fff,42vw 6vh #fff,66vw 22vh #fff,83vw 3vh #fff,9vw 48vh #fff,55vw 55vh #fff,77vw 70vh #fff,30vw 82vh #fff,0 0 3px #5b4b86;animation:xm-snow 11s linear infinite}
+@keyframes xm-snow{to{transform:translateY(60vh);opacity:0}}
+@media(prefers-reduced-motion:reduce){body:after{animation:none}}
+#app .page .top{box-shadow:0 5px 0 #a5352a}
+.xm-dog{width:104px;height:112px;flex:none}
+.xm-hero{display:flex;align-items:center;gap:8px}.xm-hero>div{flex:1}.xm-hero strong{display:block;font:700 34px Fredoka,sans-serif;color:#a5352a}
+.xm-me{display:flex;align-items:center;gap:12px}.xm-me>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.xm-me small{display:block}
+.xm-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.xm-stats.two{grid-template-columns:1fr 1fr}.xm-stats small{display:block}.xm-stats b{font-size:19px}
+.xm-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;background:none;border:0;border-bottom:1px solid #d9b97e;text-align:left;color:#3d2617;font:inherit}
+.xm-menu button:last-child{border:0}.xm-menu i{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#cfeaf6;font-style:normal}.xm-menu .xm-dog{width:36px;height:39px}.xm-menu span{flex:1}.xm-menu small{display:block}
+.xm-tag{text-align:center}.xm-credit{display:flex;align-items:center;gap:5px;margin:8px auto 90px;padding:10px 16px;border-radius:99px;border:2px solid #d9b97e;background:#fff6dc;color:#3d2617;font:inherit}.xm-credit svg{width:18px;height:18px}
+.xm-gift{text-align:center}.xm-gift .box{font-size:110px;line-height:1.2}
