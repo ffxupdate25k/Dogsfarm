@@ -71,3 +71,11 @@ async function boot(){
 app.querySelectorAll(".page-back").forEach(b=>b.onclick=()=>go(stack.pop()||"home",true));app.querySelectorAll("[data-go]").forEach(b=>{if(!b.onclick)b.onclick=()=>{tap();go(b.dataset.go);};});}catch(e){hideBootLoader();if(e.gate)return enter();app.innerHTML=`<div class="empty">Couldn’t load this page.<br>${esc(e.message)}</div>`;}}
  backButton.onClick(()=>go(stack.pop()||"home",true)); window.addEventListener("gpx:gate",enter); enter(); setInterval(async()=>{if(document.hidden||current==="admin"||onGate||!app.firstChild)return;try{await api.getMe();}catch(e){if(e&&e.gate)enter();}},15000);
 }
+
+;(()=>{const root=document.documentElement,tg=window.Telegram&&window.Telegram.WebApp;let t;try{t=localStorage.getItem("xm-theme")}catch(_){}
+const b=document.createElement("button");b.className="xm-theme";b.type="button";
+const set=v=>{t=v;root.dataset.theme=v;b.textContent=v==="dark"?"☀️":"🌙";b.setAttribute("aria-label",v==="dark"?"Switch to light mode":"Switch to dark mode");try{tg.setHeaderColor(v==="dark"?"#0c1a2e":"#a5192b")}catch(_){}};
+set(t||(tg&&tg.colorScheme)||"light");b.onclick=()=>{set(t==="dark"?"light":"dark");try{localStorage.setItem("xm-theme",t)}catch(_){}};
+const sn=document.createElement("div");sn.className="xm-snow";sn.setAttribute("aria-hidden","true");
+for(let i=0;i<22;i++){const f=document.createElement("i");f.textContent=i%3?"•":"❄";f.style.cssText=`left:${(i*47)%100}%;font-size:${9+i%5*3}px;animation-duration:${8+i%7}s;animation-delay:-${i*1.3%11}s`;sn.append(f)}
+document.body.append(sn,b)})();

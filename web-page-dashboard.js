@@ -1,5 +1,6 @@
 import {api} from "./web-api.js";
 import {getUser,getDisplayName,tap,notify} from "./web-telegram.js";
+import {santaDog} from "./web-icons.js";
 import {icons} from "./web-icons.js";
 import {esc,avatarHTML} from "./web-utils.js";
 import {onActivity} from "./web-live.js";
@@ -13,6 +14,7 @@ export default{async render(el,{go}){
   el.innerHTML=`<section class="page farm-home">
    <header class="barn"><div class="barn-who"><div class="nb-brand-avatar">${avatarHTML(u,name)}</div><span>${esc(name)}</span></div><h1>Dogs Farm 🦴</h1></header>
    <div class="body">
+    <div class="xm-deco" aria-hidden="true">🎄${santaDog}🎁</div>
     <section class="sign"><small>Your harvest</small><strong>${balance}</strong><em>DOGS</em><button class="btn" data-go="withdrawal">🦴 Withdraw DOGS</button></section>
     ${admin}
     <button class="btn feed" data-checkin ${me.checked_in_today?"disabled":""}>${me.checked_in_today?"🐶 Pup fed today":`🍖 Feed your pup, get ${Number(me.daily_checkin_reward||25)} DOGS`}</button>
