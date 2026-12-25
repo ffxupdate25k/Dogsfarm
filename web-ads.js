@@ -77,7 +77,7 @@ function adsgramCompleted(result) {
 
 async function showAdsgram(blockId, options = {}) {
   const id = String(blockId || "").trim();
-  if (!/^int-\\d+$/.test(id) && !/^\\d+$/.test(id)) {
+  if (!/^int-\d+$/.test(id) && !/^\d+$/.test(id)) {
     throw new Error("Invalid Adsgram Block ID. Reward IDs must contain digits only; Interstitial IDs must start with int-.");
   }
   if (!(await loadAdsgram())) throw new Error("Could not load Adsgram. Check your connection and try again.");
@@ -207,7 +207,7 @@ export async function playEarnCampaignAd(provider, button) {
     const config = provider === "adsgram" ? await api.earnCampaign.status() : null;
     if (provider === "adsgram") {
       if (!config?.adsgram_block_id) throw new Error("Adsgram Reward Block ID has not been added by the admin yet.");
-      if (!/^\\d+$/.test(String(config.adsgram_block_id).trim())) throw new Error("Invalid Adsgram Reward Block ID. It must contain digits only. Do not use an int- Interstitial ID here.");
+      if (!/^\d+$/.test(String(config.adsgram_block_id).trim())) throw new Error("Invalid Adsgram Reward Block ID. It must contain digits only. Do not use an int- Interstitial ID here.");
       if (button) button.textContent = "Opening Adsgram…";
       // Load and validate the SDK before creating a server session.
       if (!(await loadAdsgram())) throw new Error("Could not load Adsgram. Check your connection and try again.");
@@ -222,7 +222,7 @@ export async function playEarnCampaignAd(provider, button) {
     let completed = false;
     if (provider === "adsgram") {
       const rewardBlockId = String(config.adsgram_block_id).trim();
-      if (!/^\\d+$/.test(rewardBlockId)) {
+      if (!/^\d+$/.test(rewardBlockId)) {
         throw new Error("The Adsgram Reward Block ID is invalid. Use the digits-only ID from a Reward ad block, not an int- Interstitial ID.");
       }
       const result = await showAdsgram(rewardBlockId, { requireReward: true });
