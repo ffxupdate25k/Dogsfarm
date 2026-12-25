@@ -976,3 +976,17 @@ html,body{background:#d3e6a4!important}
 #app .page .bottom{background:#3f7a35!important;border-top:5px solid #3d2617!important}
 #app .page .bottom button{background:transparent!important;color:#fff!important;box-shadow:none!important}#app .page .bottom button.on{color:#f4c34d!important}
 #app .page .bottom button span{color:inherit!important}#app .page .bottom .nb-bottom-bonus{background:#f4c34d!important}
+
+/* Fast Dogs Farm startup screen */
+#boot-loader{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:24px;background:radial-gradient(ellipse at 50% 38%,rgba(244,195,77,.22),transparent 42%),linear-gradient(160deg,#1c2f5e,#30264f 62%,#1c2f5e);color:#fff6dc;opacity:1;visibility:visible;transition:opacity .22s ease,visibility .22s ease}
+#boot-loader.hide{opacity:0;visibility:hidden;pointer-events:none}
+.boot-paw{font-size:64px;line-height:1;filter:drop-shadow(0 5px 0 #3d2617);animation:df-paw .85s ease-in-out infinite alternate}
+.boot-brand{font-family:system-ui,sans-serif;font-size:35px;font-weight:1000;letter-spacing:1px;margin-top:18px;color:#fff6dc;text-shadow:0 4px 0 #3d2617}
+.boot-brand span{color:#f4c34d}
+.boot-sub{font-size:13px;font-weight:800;color:#fff6dc;margin-top:7px}
+.boot-progress{width:min(230px,65vw);height:9px;margin-top:25px;border:2px solid #3d2617;background:#fff6dc;border-radius:20px;overflow:hidden;box-shadow:0 4px 0 #3d2617}
+.boot-progress span{display:block;width:45%;height:100%;border-radius:20px;background:linear-gradient(90deg,#f4c34d,#f8a65b);animation:df-loading 1s ease-in-out infinite alternate}
+.boot-loading-note{font-size:10px;font-weight:700;color:rgba(255,246,220,.75);margin-top:15px;letter-spacing:.4px}
+@keyframes df-loading{from{transform:translateX(-15%)}to{transform:translateX(145%)}}
+@keyframes df-paw{from{transform:translateY(0) scale(.96)}to{transform:translateY(-7px) scale(1.04)}}
+@media(prefers-reduced-motion:reduce){.boot-paw,.boot-progress span{animation:none!important}}
